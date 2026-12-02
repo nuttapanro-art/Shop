@@ -64,6 +64,7 @@ section{display:none}section.on{display:block}
 <label>หมายเหตุ</label><textarea id="nt" rows="2"></textarea>
 <label>รูปถ่าย (แนบในงาน)</label><input type="file" id="imgf" accept="image/*">
 <div class="act"><button class="p" onclick="saveJob(false)">บันทึกงาน</button><button onclick="saveJob(true)">บันทึกและพิมพ์ใบรับ</button></div>
+<div class="act" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px"><button onclick="prHd()">พิมพ์เฉพาะหัวบิล (แทนนามบัตร)</button></div>
 </div></section>
 
  <section id="jobs"><div id="dueBanner"></div><div class="card"><b>ตารางนัดรับ (เรียงตามวัน)</b><div id="dueTable"></div></div><div id="deliveryPanel" class="card"><b>ส่งมอบงาน (ลูกค้ามารับ)</b><div class="row"><input id="deliverCode" placeholder="กรอกเลขงาน เช่น S066"><button class="p" onclick="deliverJob()">ส่งมอบ</button></div><div class="row"><div><label>รับเพิ่ม (บาท)</label><input id="deliverAmount" type="number" min="0" inputmode="decimal" placeholder="0"></div></div><label>วิธีชำระยอดที่เหลือ</label><div class="row"><label><input id="deliverCashCheck" type="checkbox" style="width:auto"> เงินสด</label><label><input id="deliverTransferCheck" type="checkbox" style="width:auto"> เงินโอน</label></div><p id="deliverMsg" class="mut"></p></div><input id="qj" placeholder="ค้นหาชื่อ เบอร์ หรือเลขงาน"><div id="jl" style="margin-top:10px"></div></section>
@@ -196,6 +197,12 @@ $('lgf').onchange=e=>{if(!guard()){e.target.value='' ;return}const f=e.target.fi
 function delLogo(){if(!guard())return;S.logo='';save();rLogo()}
 function rSet(){H.forEach((k,i)=>$('h'+i).value=S.hd[k]||'');rLogo()}
 function saveHd(){if(!guard())return;H.forEach((k,i)=>S.hd[k]=$('h'+i).value.trim());save();alert('บันทึกหัวบิลแล้ว')}
+function prHd(){const w=S.paper;$('pst').textContent=`@page{size:${w==='A4'?'A4':w+'mm auto'};margin:${w==='A4'?'12mm':'2mm'}}`;
+ const b=$('bill');b.className='b'+w;b.style.fontSize=({'80':12,'58':10,A4:14}[w]*S.scale/100)+'px';
+ b.innerHTML=`<div class="c">${S.logo?`<img src="${S.logo}" style="display:block;margin:0 auto 4px;max-width:80%;max-height:25mm">`:''}<b>${esc(S.hd.b)}</b><h2>${esc(S.hd.t)}</h2>
+ <div>${esc(S.hd.a)}</div><div>${esc(S.hd.l)}</div>
+ <div><b>โทร ${esc(S.hd.p)}</b></div><div><b>ID LINE: ${esc(S.hd.ln)}</b></div><div><b>Facebook: ${esc(S.hd.fb)}</b></div></div>`;
+ setTimeout(()=>window.print(),50)}
 function previewHd(){saveHd();const j={id:0,no:'S001',name:'ตัวอย่าง',phone:'',cat:'shoe',gd:'ชาย',ty:'คัชชู',lines:[{n:'ทากาว',p:100}],note:'',at:new Date().toLocaleString('th-TH')};S.jobs.unshift(j);pr(0,'receipt');S.jobs.shift()}
 const today=()=>new Date().toISOString().slice(0,10);
 const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
