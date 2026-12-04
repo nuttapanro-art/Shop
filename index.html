@@ -27,7 +27,7 @@ button.d{color:var(--red)}
 label{display:block;font-size:14px;color:var(--mut);margin:8px 0 3px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .chips button{border-radius:20px;padding:6px 12px}
-.ln{display:flex;gap:6px;margin-bottom:6px}.ln input:first-child{flex:3}.ln input:nth-child(2){flex:1;min-width:70px}
+.ln{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;align-items:center}.ln .qt{display:flex;align-items:center;gap:4px}.ln .qt button{min-width:36px;padding:6px 10px;font-weight:700}.ln .qt b{min-width:22px;text-align:center}.ln .lt{font-weight:700;min-width:70px;text-align:right}.ln input:first-child{flex:3}.ln input:nth-child(2){flex:1;min-width:70px}
 .tot{font-size:20px;font-weight:700;text-align:right;margin:8px 0}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--acc);color:var(--acc)}
 .vip{border-left:6px solid var(--acc)!important;background:linear-gradient(90deg,rgba(184,134,43,.16),transparent 55%),var(--card)}
@@ -64,6 +64,7 @@ section{display:none}section.on{display:block}
 <label>หมายเหตุ</label><textarea id="nt" rows="2"></textarea>
 <label>รูปถ่าย (แนบในงาน)</label><input type="file" id="imgf" accept="image/*">
 <div class="act"><button class="p" onclick="saveJob(false)">บันทึกงาน</button><button onclick="saveJob(true)">บันทึกและพิมพ์ใบรับ</button></div>
+<div class="act" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px"><button onclick="prHd()">พิมพ์เฉพาะหัวบิล (แทนนามบัตร)</button></div>
 </div></section>
 
  <section id="jobs"><div id="dueBanner"></div><div class="card"><b>ตารางนัดรับ (เรียงตามวัน)</b><div id="dueTable"></div></div><div id="deliveryPanel" class="card"><b>ส่งมอบงาน (ลูกค้ามารับ)</b><div class="row"><input id="deliverCode" placeholder="กรอกเลขงาน เช่น S066"><button class="p" onclick="deliverJob()">ส่งมอบ</button></div><div class="row"><div><label>รับเพิ่ม (บาท)</label><input id="deliverAmount" type="number" min="0" inputmode="decimal" placeholder="0"></div></div><label>วิธีชำระยอดที่เหลือ</label><div class="row"><label><input id="deliverCashCheck" type="checkbox" style="width:auto"> เงินสด</label><label><input id="deliverTransferCheck" type="checkbox" style="width:auto"> เงินโอน</label></div><p id="deliverMsg" class="mut"></p></div><input id="qj" placeholder="ค้นหาชื่อ เบอร์ หรือเลขงาน"><div id="jl" style="margin-top:10px"></div></section>
@@ -100,7 +101,7 @@ try{const r=localStorage.getItem('shoeapp');if(r)S=Object.assign(S,JSON.parse(r)
 if(Array.isArray(S.jobs)){S.jobs.forEach(j=>{if(j&&j.cat==='key')j.st=2})}
 const cache=()=>{try{localStorage.setItem('shoeapp',JSON.stringify(S))}catch(e){}};const save=()=>{cache();dirty=true;ver++;sync()};if(Array.isArray(S.jobs)){S.jobs.forEach(j=>{if(j&&j.cat==='key')j.st=2});cache()}
 const DL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAkAAAAEXAQAAAABtgsZJAAAMd0lEQVR42u2bTYzcZhnHf6/HnTFo2XFbRAcRZQ3KocethMQCadeginOROCGkbhGHigMKgkOCQuZNW0EOqLSIA6BK2QMScACVgkRA0Dg0EhVC7YI4FPERN63aBSHqDUvxbmw/HGzP2DPesbO2IFT1IbvZeefv530+/8/j10ro5jJ4E+hNoDeBWgO9aHQE9P0/dgT0A7sjoNDqCOiRpCOg4I3rR0tmZxLpboBeNm82q7ldAdldOSTqZvOjqDPP7nUE9Ha8boAsdbPpyOZmC5Ekag0kSgNm+zRi8AjQgLHWJJoXIQZulbZb87Mc0knJ9uF1/JZAq6ntjdbmt4Aw/dF+a1EjV/tvJbYwc8ubq2THulFBkoVXAPR6ksj9UnM1ML/5L90gkTTR0cDuRkcjPtYe6B/ABu9sD/Q9TU/Ta0AiFlstGSdKXhV5Tp5vZ7VEq4Qn4O21mRa10Pt3l9Kf128J7FY62m2WkOuBthtz0RqgoDHPqgHSHUW/uAB3FhLTIYGSsQuy3V6iOHEzKqKtVp59PRaRaCwiHus1nr0Q6J/5LxEwbhEiEz+8DGy20FHAswDstW0hLH4OkMG1UPbzolJFAqy00JHduDzWZsiHmsfIoqK2Iq+JiCRtt3ZFNyHYDba25XRU+28EZ7GydVdAN/mMbbs1UOYiS62BMu/+9OE9+8p6TtqAXnR4z04h7J4GOGLoQ3dHI4Adjp9Co/wWVntrmkq8/TOopI353wbsodhVkkBN678ISG3As2eMhgGzyBJXAgbyas7WLrZgbDajVOUtQyS4gVSyEMjRTYZiDYBCFw3JVmsg2wEw3NZAka0aTkZq+GpfOkpsPdNg6tL68EDGwwDxC60lUt6fgV99Jf2f2yJDbhx1iX/eb5/8V5VHT7dXNscKa6RNd7Q3mPZIolpI1Nfd+BHKznt2SNpsjatHgf0+QGK0KZDvcpu1fbVAvXuBlxqNkWpajGggUX8sInK91WyE3l+VGdKgY6slEcNk3KhBrmcjqgs/SkND0SBPNmJs3tQtD201kUjkfNrhtLLadBpht93a41m29loCyaNZJnJaAiWgggasphYosrkeAnWD6FogP8KMAHmyJdDoWDobFae9QyZ4YLQMWglcUPd11NQYD7YHSnyI2s/YIEZnFcRqB5R+fotunUZCD0JTea1jLYv9+2rHPjUFkuC2hJ07wmvLca+dRH9Jk+xADdqQUeC2NMt+J/hqm/mRiHxLifhDqb/qtnasPoE009GZrgYIjZuaGmXLrigYUjsXr1N2kupnXDvylxqHjF92APpvCVrqKGv391srO6Ijq+13BfT1PJu0Nf+FvW4ketFrvLXF5t9azYjfoN3DA7akK2U3d4PFQO92u5Lo6Y6AVjrq+5vNIJoAjbqKtVudKZNsBTT4bkeezU6WYovjQzM6hPmtSWczbeHjw/hRWPUnt0WIlFzC7wbIbxW0pQAOugF6pppxH+L0oepoa49U90mdPc4wb/QLe3uKk11JpLsAcql+1nIoiaJDAQ2j8lzi8OWo2fywHshmo6LzbgTkz0EdUqLV0v+cJie0KoFkNigPO6tNmjLtpG5rUcOZ1sN2BVA8tXGUzMZDtf1F71YARZsLnM4tNaLhhKjGVVvbXlQ5Sr5hTtfpCqDogOhWM6OjgfRE5wzDmwGKXc4V7+rVEBQ/91t/VqJLSldHlDXn2uEBNzLybfU3q2Nk1j/2VKx0Lvd2xbqloIpfhQvcTMOeUso50Gp1152VrG4q+XuqqcP8fMUvbzecBXpNNy41CYD0vDlll6d6VsGn5sr8NcjPJZlOUWUFKavOq2wiZWctIFt2MQcUgD5QkR8m2906MIfKHNA4zzwjmedtN9QdXUqtY5r1xWc+WxlFyrmf/00XVXtQcxsGRVFqWwh1sGw+YJtVoSS5sJmHiJMusKiYQqs9F7jzrWYByJxJztqf7mwp+/xqdbNy761WASj30f6Mt2xlRa53oN6PPeQ8VhiyBCLiA0fGIiLJijdIBydePoTxyU+N+UokSY8QaYpHyVIdKaXuB34/YyMvf3dhVPKXaXka6nk/uhwxzKV0psPrI7O11lTKnNQWuyKw49tlz5KcNVzNl6ZMROlSatDnU1JQNKUxsfyOsgaF4lcOto2KKmmXyrmRGz4E1qYpfzO9Zz4OHeWKsYXcqazqujbwUN5MurAnJ3P6+UJrSizMEinIYs2A9Z0kTyJmFu3LnMhdVR8puFpaRnplvlPx1GklgcFB07s+9M5mx9PW6yajqtE5eobe4hai5y/KQ+qAlHGjhP3ArvyGmf/ZAzoh9eY7x//vQJfczbkFl5xN4KyuaAB2zP3c9BokQInPMgwSlkd5DjoN9EREGKyIRCyvpRkC1jUDvwcD0TzgAeOII2MxWAZ8Puuztr/yOwBOskTPw481xMM/BBCtPDVAeayxzNYGIxufNfTpzTWWYXf9U2Cg8shyQ2yWGWi43cszfsTIhm1nFc1xTBShnb1gGfMwoDwCd6Oso8BZyvPnal5FQrsf5AnNANARYFgpa9LAKj6jLGy0mqjeuYozSYR+Hu5p35DRYosAOyU7LmDhYZYl8n2V15hJWAYBj4FXWJfkSTtIfxRrf57Eg/la4Ydp06Aqe0A7JUGbBhjg5OTD20UX1VHgmtulXJiO2fwJuQkm39jIpVZzJDHGBb0PsO/MkswsIe+mQDZX/GJZNMtti1vFs/R0jYJYzeiIzY1J+Zl8Z2sVwJ14lmHMNL0atE6BJnQ46FN8edKZtghlehzPNHebYKR+wXSzBRHdnOJowgmkWVjTn3ZERoHyuRPRpNCtyIQxBQDaUiThjLoiMMCcCpLr9G8AttLgZNJJugF2Mt8p7lKTlD3bmWg9nOlwXdA51XHKNtzNbmOUs5tX8I9AUt/1M60rDQzZQrNb6npd0BgFmCmRe0e6xC1wAC9zWz3TlQyy2xR5tjXxaFXkBkFORu0sZlwenJ8vFUmqWTFCMAqfWAfMEq1yeoCHZ4c9PlzSgDw0Y4Ot4s1+Yc52R553wNwxj5goDYNyW+LqXg6kSyFRnj75q8X0cMDl5RLZE+6aX9NnPUvTT/pB6Y5u/rtezYDcRcO0HoBnHjwFlNRRSjlbzbfHAXoaE35p585kaT9d4U91o535aZKb3sLN/d4opPW0ZHspr5QJTlCeU5hsQ5jdWU/+ibHSX+wUKMLPQmSipHCqrqCc+wO0zmLVLUbZLrBNgAKDJLAzmfYLObegLBd2UfOdtgnfBXxCMQAJe8HYY+yzbiU9SehJyBLrmjMMRfRYiSR20hPweiFDH4mUiM+6cGYlZInjKhqIIAFBAsswOMJQfBh7wHFYYUXkUQYiyXGGYdb4BEoiJQID8bKlJ1kpvwm1PvPelD8WuahXRJLxtHmNpl1KkL4DFCWMaw8O/K85ZFT3+KFqbJ7lciMufPv12UXXfqjnaqIHlc/uw8+K5DreOZ+PEySfIEzUH+bq7o/FL72CFt6eNn5PFYScZcfetO8OCyHme/OzO8N8edE0fX9+FPiNWT31NwCMXmFcoWa/dvqOCfRbCje7p3JOvvAth6jqjdbZv+yIiBjx3fx67G6eGrvbFz9/FYjDy3vafnrrWSB298P3x2Pn0W3/vUDs2pzX16K9LyZb684WcDV2ZZ9nOQ/h6JReGy6fGA2fOb7qiUj4wFn/+OCbzysRCY8Er4xOjIbmM88pEQmO9j/4xD0bn/PXTv1yafhlEdEnR/84saNkaWzsPQh7F/jRqQv4wZK+ZOLf8dKfPgHvQ9l7JyD858mfAAOUvfOZj7+A/4qnfM+LLhArt//TB330iF0MucA5tcndv90E8za8BOuY84iN/B3C156Ea/G2Y8G9Qmi7PwgMLK6YuB9yiPA/JBfctOYYmJxKPI/nvFXDd3CNvpda6k/pcERpPFjlxwpAmYq74BpHv8SGiWNhri7h4WEMDe6z4KglWlmwHmFjolEaCYeAeVSp7FGQ0fPCSUmKdU88hul87h6MdNJ9AVN55QdIqVxR5lqZmOkRQkuHYHilSacRA3hf+BnefUHRxU+vATFrmySiV2P9GwDWf7wNsmc/r7KjSfG/tzYnaSTM+zV7Wo/15KCHFQFkn7FFkpcIXQorg+Sc4Cy5ruOUibRZYJCXJ3XV5GUwAowcwbJ5LOXxLph8zdTY55z8FoZ77JMAxoeVY5smqHPp1x7/hou2vv3Ru3LJjY884Bi3VA+iRGT9+kW5wasyZ4v/uu4o+d94bakuR/47B90AvSGGLP8BMTRP/LLHO4YAAAAASUVORK5CYII=";if(S.logo===undefined)S.logo=DL;
-const sum=l=>l.reduce((a,x)=>a+(+x.p||0),0);
+const sum=l=>l.reduce((a,x)=>a+(+x.p||0),0);const lnm=x=>x.n+((+x.q>1)?' x'+x.q:'');const sumL=l=>l.reduce((a,x)=>a+(+x.p||0)*(+x.q||1),0);
 const label=j=>j.cat==='shoe'?`ซ่อมรองเท้า${j.gd} ${j.ty}`:CN[j.cat];
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -132,7 +133,7 @@ function custHist(){
  const open=jobs.filter(j=>j.st<2).length;
  box.innerHTML=`<div class="card" style="margin:8px 0;border-color:var(--acc)"><b>${esc(jobs[0].name)}</b> <span class="mut">${esc(c.phone)}</span>${jobs.length>1?' <span class="tag">★ ลูกค้าประจำ</span>':''}
  <div class="mut">มาใช้บริการ ${jobs.length} ครั้ง · รวม ${tot.toLocaleString()} บาท${open?` · <b style="color:var(--red)">ค้างรับ ${open} งาน</b>`:''}</div>
- <div style="max-height:220px;overflow:auto;margin-top:6px">${jobs.slice(0,15).map(j=>`<div style="border-top:1px solid var(--line);padding:5px 0;font-size:14px"><b>${no(j)}</b> · ${esc(j.at)} <span class="tag">${ST[j.st]}</span><div class="mut">${esc(label(j))} · ${esc(j.lines.map(x=>x.n).join(', '))} · ${sum(j.lines).toLocaleString()} บาท${j.note?' · '+esc(j.note):''}</div></div>`).join('')}${jobs.length>15?`<div class="mut">…และอีก ${jobs.length-15} งาน (ดูทั้งหมดที่แท็บ "ลูกค้า")</div>`:''}</div></div>`;
+ <div style="max-height:220px;overflow:auto;margin-top:6px">${jobs.slice(0,15).map(j=>`<div style="border-top:1px solid var(--line);padding:5px 0;font-size:14px"><b>${no(j)}</b> · ${esc(j.at)} <span class="tag">${ST[j.st]}</span><div class="mut">${esc(label(j))} · ${esc(j.lines.map(lnm).join(', '))} · ${sum(j.lines).toLocaleString()} บาท${j.note?' · '+esc(j.note):''}</div></div>`).join('')}${jobs.length>15?`<div class="mut">…และอีก ${jobs.length-15} งาน (ดูทั้งหมดที่แท็บ "ลูกค้า")</div>`:''}</div></div>`;
 }
 function pickCust(d){$('ph').value=d;NMAUTO=false;$('nm').value='';custHist()}
 $('ph').addEventListener('input',custHist);
@@ -141,15 +142,16 @@ $('nm').addEventListener('input',()=>{NMAUTO=false});
 
 function chips(){const c=$('cat').value;$('shoeOpt').style.display=c==='shoe'?'flex':'none';
  $('chips').innerHTML=SV[c].map(s=>{const [n,p]=Array.isArray(s)?s:[s,0];return `<button type="button" onclick="addLine('${n}',${p})">+ ${n}${p?' ('+p+' บาท)':''}</button>`}).join('')}
-function addLine(n,p){L.push({n,p});rl()}
-function rl(){$('lines').innerHTML=L.map((x,i)=>`<div class="ln"><input value="${esc(x.n)}" placeholder="รายการ" oninput="L[${i}].n=this.value"><input type="number" value="${x.p||''}" placeholder="ราคา" oninput="L[${i}].p=this.value;tt()"><button class="d" onclick="L.splice(${i},1);rl()" aria-label="ลบ">✕</button></div>`).join('');tt()}
-function tt(){$('tot').textContent=`รวม ${sum(L).toLocaleString()} บาท`}
+function addLine(n,p){const e=n&&L.find(x=>x.n===n&&(+x.p||0)===(+p||0));if(e)e.q=(+e.q||1)+1;else L.push({n,p,q:1});rl()}
+function lq(i,d){L[i].q=Math.max(1,(+L[i].q||1)+d);rl()}
+function rl(){$('lines').innerHTML=L.map((x,i)=>`<div class="ln"><input value="${esc(x.n)}" placeholder="รายการ" oninput="L[${i}].n=this.value"><input type="number" value="${x.p||''}" placeholder="ราคา/หน่วย" oninput="L[${i}].p=this.value;tt()"><span class="qt"><button type="button" onclick="lq(${i},-1)" aria-label="ลดจำนวน">−</button><b>${x.q||1}</b><button type="button" onclick="lq(${i},1)" aria-label="เพิ่มจำนวน">+</button></span><span class="lt" id="lt${i}">${((+x.p||0)*(+x.q||1)).toLocaleString()} บาท</span><button class="d" onclick="L.splice(${i},1);rl()" aria-label="ลบ">✕</button></div>`).join('');tt()}
+function tt(){L.forEach((x,i)=>{const e=$('lt'+i);if(e)e.textContent=((+x.p||0)*(+x.q||1)).toLocaleString()+' บาท'});$('tot').textContent=`รวม ${sumL(L).toLocaleString()} บาท`}
 
 let JOBIMG='';
 $('imgf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{JOBIMG=r.result};r.readAsDataURL(f)};
 function saveJob(print){
   if(!(isAdmin()||ROLE==='staff')){alert('ไม่มีสิทธิ์รับงาน');return}if(!$('nm').value.trim()){alert('กรุณากรอกชื่อลูกค้า');return}
- const lines=L.filter(x=>x.n.trim()).map(x=>({n:x.n,p:+x.p||0}));
+ const lines=L.filter(x=>x.n.trim()).map(x=>{const q=Math.max(1,+x.q||1),u=+x.p||0;return {n:x.n,p:u*q,q,u}});
  if(!lines.length){alert('กรุณาเลือกหรือเพิ่มรายการบริการ');return}
  const P={shoe:'S',key:'K',bag:'B',gbag:'G',remote:'R'},c=$('cat').value;const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][new Date().getMonth()];if(S.month!==mon){S.month=mon;S.cn={}};S.cn=S.cn||{};S.cn[c]=(S.cn[c]||0)+1;
   const paid=money('dep'),cash=$('cashCheck').checked,transfer=$('transferCheck').checked;if(paid>sum(lines)){alert('ยอดมัดจำเกินยอดงาน');return}if(paid&&cash===transfer){alert('เลือกวิธีชำระมัดจำ 1 ช่อง');return}
@@ -159,8 +161,8 @@ function saveJob(print){
 const no=j=>j.no||'J'+String(j.id).padStart(4,'0');
 
 function rJobs(){const q=$('qj').value.trim().toLowerCase();
- const a=S.jobs.filter(j=>!q||(j.name+j.phone+no(j)).toLowerCase().includes(q)).sort((x,y)=>{const t=j=>{const d=jdate(j);return d?d.getTime():(j.ts||0)};return t(y)-t(x)});
- $('jl').innerHTML=a.map(j=>`<div class="card"><b>${no(j)}</b> · ${esc(j.name)} <span class="mut">${esc(j.phone)}</span><div class="mut">${label(j)} · ${esc(j.lines.map(x=>x.n).join(', '))}</div>
+ const a=S.jobs.filter(j=>!q||(j.name+j.phone+no(j)).toLowerCase().includes(q)).sort((x,y)=>(x.st>=2)-(y.st>=2)|| (y.ts||0)-(x.ts||0));
+ $('jl').innerHTML=a.map(j=>`<div class="card"><b>${no(j)}</b> · ${esc(j.name)} <span class="mut">${esc(j.phone)}</span><div class="mut">${label(j)} · ${esc(j.lines.map(lnm).join(', '))}</div>
   <div>${sum(j.lines).toLocaleString()} บาท <span class="tag">${ST[j.st]}</span>${j.pickup?' · นัดรับ '+j.pickup:''}${paidTotal(j)?` · ชำระแล้ว ${paidTotal(j).toLocaleString()} บาท · คงเหลือ ${dueAmount(j).toLocaleString()} บาท`:''}${S.jobs.filter(x=>(x.phone||x.name)===(j.phone||j.name)).length>1?' <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:10px;background:var(--pri);color:var(--onpri);font-size:12px;font-weight:700">★ ลูกค้าประจำ</span>':''}</div>${j.image?`<img src="${j.image}" style="max-width:120px;max-height:90px;margin-top:6px;border:1px solid var(--line);border-radius:6px">`:''}<div class="mut">${j.at}</div>
   <div class="act">${isAdmin()&&j.st!==2?`<select style="width:auto" onchange="if(!guard())return;S.jobs.find(x=>x.id==${j.id}).st=+this.value;save();rJobs()">${ST.slice(0,2).map((s,i)=>`<option value="${i}"${i===j.st?' selected':''}>${s}</option>`).join('')}</select>`:''}
   <button onclick="pr(${j.id},'ticket')">พิมพ์ใบรับ</button><button onclick="pr(${j.id},'receipt')">พิมพ์ใบเสร็จ</button>${isAdmin()?`<button class="d" onclick="delJob(${j.id})">ลบ</button>`:''}</div></div>`).join('')||'<p class="mut">ยังไม่มีงาน ไปที่แท็บ "รับงาน" เพื่อเพิ่มงานแรก</p>'}
@@ -169,14 +171,14 @@ function delJob(id){if(!guard())return;if(confirm('ลบงานนี้?')){
  function paidTotal(j){const ps=Array.isArray(j.payments)?j.payments:[],logged=ps.reduce((n,p)=>n+(+p.cash||0)+(+p.transfer||0),0);return (+j.legacyPaid||(!ps.length?(+j.deposit||0):0))+logged}
  function paymentBreakdown(j){if(!paidTotal(j))return '';const ps=Array.isArray(j.payments)?j.payments:[],cash=ps.reduce((n,p)=>n+(+p.cash||0),0),transfer=ps.reduce((n,p)=>n+(+p.transfer||0),0),unknown=(+j.legacyPaid||(!ps.length?(+j.deposit||0):0));return `${cash||transfer?`<div class="r"><span>เงินสด</span><span>${cash.toLocaleString()} บาท</span></div><div class="r"><span>เงินโอน</span><span>${transfer.toLocaleString()} บาท</span></div>`:''}${unknown?`<div class="r"><span>ยอดชำระเดิม (ไม่ระบุวิธี)</span><span>${unknown.toLocaleString()} บาท</span></div>`:''}`}
  function dueAmount(j){return Math.max(0,sum(j.lines)-paidTotal(j))}
- function deliverJob(){if(!guard())return;const code=$('deliverCode').value.trim().toUpperCase();if(!code){$('deliverMsg').textContent='กรุณากรอกเลขงาน';return}const j=S.jobs.find(x=>no(x).toUpperCase()===code);if(!j){$('deliverMsg').textContent='ไม่พบเลขงาน '+code;return}const paid=money('deliverAmount'),cash=$('deliverCashCheck').checked,transfer=$('deliverTransferCheck').checked;if(paid>dueAmount(j)){$('deliverMsg').textContent='ยอดรับเพิ่มเกินยอดคงเหลือ '+dueAmount(j).toLocaleString()+' บาท';return}if(paid&&cash===transfer){$('deliverMsg').textContent='เลือกวิธีชำระยอดที่เหลือ 1 ช่อง';return}if(paid){if(!Array.isArray(j.payments)||!j.payments.length)j.legacyPaid=paidTotal(j);j.payments=Array.isArray(j.payments)?j.payments:[];j.payments.push({cash:cash?paid:0,transfer:transfer?paid:0,ts:Date.now()});j.deposit=(+j.deposit||0)+paid}j.st=2;save();rJobs();rRep();$('deliverMsg').textContent='ส่งมอบ '+no(j)+' ('+j.name+') แล้ว · รับเพิ่ม '+paid.toLocaleString()+' บาท';$('deliverCode').value=$('deliverAmount').value='';$('deliverCashCheck').checked=$('deliverTransferCheck').checked=false}
+ function deliverJob(){if(!(isAdmin()||ROLE==='staff')){alert('ไม่มีสิทธิ์ส่งมอบงาน');return}const code=$('deliverCode').value.trim().toUpperCase();if(!code){$('deliverMsg').textContent='กรุณากรอกเลขงาน';return}const j=S.jobs.find(x=>no(x).toUpperCase()===code);if(!j){$('deliverMsg').textContent='ไม่พบเลขงาน '+code;return}const paid=money('deliverAmount'),cash=$('deliverCashCheck').checked,transfer=$('deliverTransferCheck').checked;if(paid>dueAmount(j)){$('deliverMsg').textContent='ยอดรับเพิ่มเกินยอดคงเหลือ '+dueAmount(j).toLocaleString()+' บาท';return}if(paid&&cash===transfer){$('deliverMsg').textContent='เลือกวิธีชำระยอดที่เหลือ 1 ช่อง';return}if(paid){if(!Array.isArray(j.payments)||!j.payments.length)j.legacyPaid=paidTotal(j);j.payments=Array.isArray(j.payments)?j.payments:[];j.payments.push({cash:cash?paid:0,transfer:transfer?paid:0,ts:Date.now()});j.deposit=(+j.deposit||0)+paid}j.st=2;save();rJobs();rRep();$('deliverMsg').textContent='ส่งมอบ '+no(j)+' ('+j.name+') แล้ว · รับเพิ่ม '+paid.toLocaleString()+' บาท';$('deliverCode').value=$('deliverAmount').value='';$('deliverCashCheck').checked=$('deliverTransferCheck').checked=false}
 
 function rCust(){const q=$('qc').value.trim().toLowerCase(),m={};
  S.jobs.forEach(j=>{const k=j.phone||j.name;(m[k]=m[k]||{name:j.name,phone:j.phone,j:[]}).j.push(j)});
  const a=Object.values(m).filter(c=>!q||(c.name+c.phone).toLowerCase().includes(q));
  a.sort((x,y)=>(y.j.length>1)-(x.j.length>1));
  $('cl').innerHTML=a.map(c=>`<details class="card${c.j.length>1?' vip':''}"><summary>${c.j.length>1?'<span class="vipb"><i>★</i>ลูกค้าประจำ</span>':''}<b>${esc(c.name)}</b> <span class="mut">${esc(c.phone)}</span><br><span class="mut">มาใช้บริการ ${c.j.length} ครั้ง · รวม ${c.j.reduce((s,j)=>s+sum(j.lines),0).toLocaleString()} บาท</span></summary>
- ${c.j.map(j=>`<div class="mut" style="margin-top:6px">${no(j)} · ${j.at.split(' ')[0]} · ${label(j)} · ${esc(j.lines.map(x=>x.n).join(', '))} · ${sum(j.lines).toLocaleString()} บาท</div>`).join('')}</details>`).join('')||'<p class="mut">ประวัติลูกค้าจะแสดงที่นี่หลังบันทึกงานแรก</p>'}
+ ${c.j.map(j=>`<div class="mut" style="margin-top:6px">${no(j)} · ${j.at.split(' ')[0]} · ${label(j)} · ${esc(j.lines.map(lnm).join(', '))} · ${sum(j.lines).toLocaleString()} บาท</div>`).join('')}</details>`).join('')||'<p class="mut">ประวัติลูกค้าจะแสดงที่นี่หลังบันทึกงานแรก</p>'}
 
 function addStock(){if(!guard())return;const n=$('sn').value.trim();if(!n)return;S.stock.push({n,q:+$('sq').value||0,cat:$('scat').value,p:+$('sp').value||0});$('sn').value=$('sq').value=$('sp').value='';save();rStock()}
 function qty(i,d){if(!guard())return;S.stock[i].q=Math.max(0,S.stock[i].q+d);save();rStock()}
@@ -195,6 +197,12 @@ $('lgf').onchange=e=>{if(!guard()){e.target.value='' ;return}const f=e.target.fi
 function delLogo(){if(!guard())return;S.logo='';save();rLogo()}
 function rSet(){H.forEach((k,i)=>$('h'+i).value=S.hd[k]||'');rLogo()}
 function saveHd(){if(!guard())return;H.forEach((k,i)=>S.hd[k]=$('h'+i).value.trim());save();alert('บันทึกหัวบิลแล้ว')}
+function prHd(){const w=S.paper;$('pst').textContent=`@page{size:${w==='A4'?'A4':w+'mm auto'};margin:${w==='A4'?'12mm':'2mm'}}`;
+ const b=$('bill');b.className='b'+w;b.style.fontSize=({'80':12,'58':10,A4:14}[w]*S.scale/100)+'px';
+ b.innerHTML=`<div class="c">${S.logo?`<img src="${S.logo}" style="display:block;margin:0 auto 4px;max-width:80%;max-height:25mm">`:''}<b>${esc(S.hd.b)}</b><h2>${esc(S.hd.t)}</h2>
+ <div>${esc(S.hd.a)}</div><div>${esc(S.hd.l)}</div>
+ <div><b>โทร ${esc(S.hd.p)}</b></div><div><b>ID LINE: ${esc(S.hd.ln)}</b></div><div><b>Facebook: ${esc(S.hd.fb)}</b></div></div>`;
+ setTimeout(()=>window.print(),50)}
 function previewHd(){saveHd();const j={id:0,no:'S001',name:'ตัวอย่าง',phone:'',cat:'shoe',gd:'ชาย',ty:'คัชชู',lines:[{n:'ทากาว',p:100}],note:'',at:new Date().toLocaleString('th-TH')};S.jobs.unshift(j);pr(0,'receipt');S.jobs.shift()}
 const today=()=>new Date().toISOString().slice(0,10);
 const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -207,7 +215,7 @@ function exCust(){const m={};S.jobs.forEach(j=>{const k=j.phone||j.name;(m[k]=m[
  if(r.length<2){alert('ยังไม่มีข้อมูลลูกค้า');return}dl('ลูกค้า-'+today()+'.csv',csv(r))}
 function exJobs(){if(!S.jobs.length){alert('ยังไม่มีงาน');return}
  const r=[['เลขที่','วันที่','ชื่อ','เบอร์โทร','ประเภท','รายการ','ยอดรวม (บาท)','สถานะ','หมายเหตุ']];
- S.jobs.forEach(j=>r.push([no(j),j.at,j.name,j.phone,label(j),j.lines.map(x=>x.n+' '+x.p).join(' / '),sum(j.lines),ST[j.st],j.note]));
+ S.jobs.forEach(j=>r.push([no(j),j.at,j.name,j.phone,label(j),j.lines.map(x=>lnm(x)+' '+x.p).join(' / '),sum(j.lines),ST[j.st],j.note]));
  dl('งานทั้งหมด-'+today()+'.csv',csv(r))}
 function exAll(){dl('สำรองข้อมูลร้าน-'+today()+'.json',JSON.stringify(S))}
 $('imf').onchange=e=>{if(!guard()){e.target.value='' ;return}const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);if(!Array.isArray(p.jobs))throw 0;if(!confirm('นำเข้าข้อมูลจากไฟล์นี้ จะแทนที่ข้อมูลปัจจุบันทั้งหมด ดำเนินการต่อ?'))return;const oldK=S.jobs.map(jk),newK=new Set(arr(p.jobs).map(jk)),oldDel=arr(S.del);S=Object.assign({jobs:[],stock:[],seq:1,paper:'80',scale:120},S,p);S.hd=Object.assign({},S.hd,p.hd);S.jobs=arr(p.jobs);S.stock=arr(S.stock);S.del=[...new Set(oldDel.concat(oldK.filter(k=>!newK.has(k))))].filter(k=>!newK.has(k));save();$('paper').value=S.paper;$('scale').value=S.scale;render();alert('นำเข้าข้อมูลแล้ว')}catch(x){alert('ไฟล์ไม่ใช่ไฟล์สำรองของระบบนี้')}};r.readAsText(f);e.target.value=''};
@@ -235,11 +243,12 @@ function pr(id,type){const j=S.jobs.find(x=>x.id==id),w=S.paper;if(!j){alert('�
  b.innerHTML=`<div class="c">${S.logo?`<img src="${S.logo}" style="display:block;margin:0 auto 4px;max-width:80%;max-height:25mm">`:''}<b>${esc(S.hd.b)}</b><h2>${esc(S.hd.t)}</h2>
  <div>${esc(S.hd.a)}</div><div>${esc(S.hd.l)}</div>
  <div><b>โทร ${esc(S.hd.p)}</b></div><div><b>ID LINE: ${esc(S.hd.ln)}</b></div><div><b>Facebook: ${esc(S.hd.fb)}</b></div></div><hr>
- ${k?`<div>${j.at}</div><hr>
- ${j.lines.map(x=>`<div class="r"><span>${esc(x.n)}</span><span>${x.p.toLocaleString()}</span></div>`).join('')}<hr>
+ ${k?`<div class="c t">${type==='ticket'?'ใบรับงาน':'ใบเสร็จรับเงิน'}</div>
+ <div class="r"><span>เลขที่ ${no(j)}</span><span>${j.at}</span></div><div>ลูกค้า: ${esc(j.name)} ${esc(j.phone)}</div><div>${label(j)}</div>${j.note?`<div>หมายเหตุ: ${esc(j.note)}</div>`:''}<hr>
+ ${j.lines.map(x=>`<div class="r"><span>${esc(lnm(x))}</span><span>${x.p.toLocaleString()}</span></div>`).join('')}<hr>
  <div class="r t"><span>รวม</span><span>${sum(j.lines).toLocaleString()} บาท</span></div>`:`<div class="c t">${type==='ticket'?'ใบรับงาน':'ใบเสร็จรับเงิน'}</div>
  <div class="r"><span>เลขที่ ${no(j)}</span><span>${j.at}</span></div><div>ลูกค้า: ${esc(j.name)} ${esc(j.phone)}</div><div>${label(j)}</div><div>วันรับงาน: ${j.at}</div>${j.pickup?`<div>วันนัดรับ: ${j.pickup.split('-').reverse().join('/')}</div>`:''}${j.image?`<img src="${j.image}" style="max-width:100%;max-height:40mm;margin:4px 0">`:''}<hr>
- ${j.lines.map(x=>`<div class="r"><span>${esc(x.n)}</span><span>${x.p.toLocaleString()}</span></div>`).join('')}<hr>
+ ${j.lines.map(x=>`<div class="r"><span>${esc(lnm(x))}</span><span>${x.p.toLocaleString()}</span></div>`).join('')}<hr>
   <div class="r t"><span>รวม</span><span>${sum(j.lines).toLocaleString()} บาท</span></div>${paymentBreakdown(j)}${paidTotal(j)?`<div class="r"><span>ชำระแล้ว</span><span>${paidTotal(j).toLocaleString()} บาท</span></div><div class="r t"><span>คงเหลือ</span><span>${dueAmount(j).toLocaleString()} บาท</span></div>`:''}
  ${j.note?`<div>หมายเหตุ: ${esc(j.note)}</div>`:''}<hr>
  <div class="c">${type==='ticket'?'กรุณานำใบรับนี้มารับสินค้า':'ขอบคุณที่ใช้บริการ'}</div>`}`;
@@ -282,7 +291,7 @@ $('luser').innerHTML=USERS.map(x=>`<option value="${x.u}">${x.name} (${x.u})</op
 let ROLE='staff';
 const isAdmin=()=>ROLE==='admin';
 function guard(){if(!isAdmin()){alert('ไม่มีสิทธิ์แก้ไข (เฉพาะ admin)');return false}return true}
-function applyRoleUI(){const staff=!isAdmin();$('new').style.display='';$('set').style.display=staff?'none':'';$('deliveryPanel').style.display=staff?'none':'';$('stockEditPanel').style.display=staff?'none':'';$('importTools').style.display=staff?'none':'';document.querySelectorAll('nav button[data-t="set"]').forEach(b=>b.style.display=staff?'none':'');if(staff){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='new'));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='new'))}}
+function applyRoleUI(){const staff=!isAdmin();$('new').style.display='';$('set').style.display=staff?'none':'';$('deliveryPanel').style.display='';$('stockEditPanel').style.display=staff?'none':'';$('importTools').style.display=staff?'none':'';document.querySelectorAll('nav button[data-t="set"]').forEach(b=>b.style.display=staff?'none':'');if(staff){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='new'));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='new'))}}
 function unlock(){const u=$('luser').value,pw=$('lpw').value,usr=USERS.find(x=>x.u===u&&x.p===pw);if(usr){$('lock').style.display='none';sessionStorage.setItem('unlocked','1');sessionStorage.setItem('user',usr.name);sessionStorage.setItem('role',usr.role);ROLE=usr.role;applyRoleUI();chips();rl();render();initDb()}else{$('lerr').textContent='รหัสผ่านไม่ถูกต้อง'}}
 if(sessionStorage.getItem('unlocked')==='1'){$('lock').style.display='none';ROLE=sessionStorage.getItem('role')||'staff';applyRoleUI();chips();rl();render();initDb()}
 </script></body></html>
