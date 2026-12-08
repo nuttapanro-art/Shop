@@ -218,7 +218,7 @@ function previewHd(){saveHd();const j={id:0,no:'S001',name:'ตัวอย่�
 const today=()=>new Date().toISOString().slice(0,10);
 const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const csv=rows=>'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
-async function dl(name,data){const d=window.claude?await claude.use('downloads'):null;if(!d){alert('ไม่สามารถดาวน์โหลดได้ในหน้านี้ กรุณาเปิดผ่าน claude.ai');return}
+async function dl(name,data){const d=window.claude?await claude.use('downloads'):null;if(!d){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return}
  try{await d.save({filename:name,data})}catch(e){if(e.code!=='declined')alert('บันทึกไฟล์ไม่สำเร็จ')}}
 function exCust(){const m={};S.jobs.forEach(j=>{const k=anon(j)?('a|'+j.id+'|'+j.ts):(hp(j)||('n|'+j.name));(m[k]=m[k]||{name:j.name,phone:hp(j),j:[]}).j.push(j)});
   const r=[['ชื่อ','เบอร์โทร','กลุ่ม','จำนวนครั้ง','ยอดรวม (บาท)','ใช้บริการล่าสุด']];
@@ -234,16 +234,24 @@ let RM='d';
 function jdate(j){if(j.ts)return new Date(j.ts);const m=/(\d+)\/(\d+)\/(\d+)/.exec(j.at||'');if(!m)return null;let y=+m[3];if(y>2400)y-=543;return new Date(y,+m[2]-1,+m[1])}
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function setRM(m){RM=m;$('rbd').classList.toggle('p',m==='d');$('rbm').classList.toggle('p',m==='m');rRep()}
+function saleList(list){
+ const rows=list.slice().sort((x,y)=>jdate(y)-jdate(x)).map(j=>{
+  const d=jdate(j),t=j.ts?d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.':'ไม่มีเวลา',when=RM==='d'?t:d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+t;
+  const items=j.lines.map(x=>{const q=Math.max(1,+x.q||1),v=+x.p||0,u=x.u!=null?+x.u:v/q;return `<div class="mut" style="margin-left:12px">• ${esc(x.n)}: ${q>1?u.toLocaleString()+' × '+q+' = ':''}${v.toLocaleString()} บาท</div>`}).join('');
+  const ps=Array.isArray(j.payments)?j.payments:[],cash=ps.reduce((n,p)=>n+(+p.cash||0),0),tr=ps.reduce((n,p)=>n+(+p.transfer||0),0),paid=paidTotal(j);
+  const pay=paid?`<div class="mut">ชำระแล้ว ${paid.toLocaleString()} บาท${cash?' · เงินสด '+cash.toLocaleString():''}${tr?' · เงินโอน '+tr.toLocaleString():''}${dueAmount(j)?' · คงเหลือ '+dueAmount(j).toLocaleString()+' บาท':''}</div>`:'';
+  return `<div style="border-top:1px solid var(--line);padding:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${when}</b> · ${no(j)} · ${esc(j.name)||'ไม่ระบุชื่อ'}</span><b style="white-space:nowrap">${sum(j.lines).toLocaleString()} บาท</b></div><div class="mut">${esc(label(j))}</div>${items}${pay}</div>`}).join('');
+ return `<div style="margin:8px 0 4px;font-weight:600">รายการขายแต่ละรายการ (ล่าสุดอยู่บน):</div>${rows}`}
  function rRep(){const only=$('rpd').value==='1',g={},kd=dk(new Date()),km=kd.slice(0,7);let td=0,tm=0,pcd=0,ptd=0,pcm=0,ptm=0;
   S.jobs.forEach(j=>{(Array.isArray(j.payments)?j.payments:[]).forEach(p=>{const pf=dk(new Date(p.ts||j.ts||0)),cash=+p.cash||0,transfer=+p.transfer||0;if(pf===kd){pcd+=cash;ptd+=transfer}if(pf.slice(0,7)===km){pcm+=cash;ptm+=transfer}});if(only&&j.st<2)return;const d=jdate(j);if(!d)return;const f=dk(d),t=sum(j.lines),k=RM==='d'?f:f.slice(0,7),a=g[k]=g[k]||{n:0,t:0,c:{},i:{}};
-  a.n++;a.t+=t;a.c[CN[j.cat]]=(a.c[CN[j.cat]]||0)+t;(a.ci=a.ci||{})[j.cat]=a.ci[j.cat]||{};j.lines.forEach(x=>{const q=Math.max(1,+x.q||1),v=+x.p||0,u=x.u!=null?+x.u:v/q,e=a.ci[j.cat][x.n]=a.ci[j.cat][x.n]||{q:0,v:0,u:{}};e.q+=q;e.v+=v;e.u[u]=1});if(f===kd)td+=t;if(f.slice(0,7)===km)tm+=t});
+  a.n++;a.t+=t;(a.s=a.s||[]).push(j);a.c[CN[j.cat]]=(a.c[CN[j.cat]]||0)+t;(a.ci=a.ci||{})[j.cat]=a.ci[j.cat]||{};j.lines.forEach(x=>{const q=Math.max(1,+x.q||1),v=+x.p||0,u=x.u!=null?+x.u:v/q,e=a.ci[j.cat][x.n]=a.ci[j.cat][x.n]||{q:0,v:0,u:{}};e.q+=q;e.v+=v;e.u[u]=1});if(f===kd)td+=t;if(f.slice(0,7)===km)tm+=t});
   $('rtd').textContent=td.toLocaleString()+' บาท';$('rtm').textContent=tm.toLocaleString()+' บาท';$('paidSummary').innerHTML=`<b>ยอดรับชำระแยกตามวิธี</b><div class="row"><div>วันนี้ · เงินสด <b>${pcd.toLocaleString()}</b> บาท · เงินโอน <b>${ptd.toLocaleString()}</b> บาท · รวม <b>${(pcd+ptd).toLocaleString()}</b> บาท</div><div>เดือนนี้ · เงินสด <b>${pcm.toLocaleString()}</b> บาท · เงินโอน <b>${ptm.toLocaleString()}</b> บาท · รวม <b>${(pcm+ptm).toLocaleString()}</b> บาท</div></div>`;
  const ks=Object.keys(g).sort().reverse();
  $('rl').innerHTML=ks.map(k=>{const p=k.split('-'),dt=new Date(+p[0],+p[1]-1,+(p[2]||1)),a=g[k];
   const nm=dt.toLocaleDateString('th-TH',RM==='d'?{day:'numeric',month:'short',year:'numeric'}:{month:'long',year:'numeric'});
   const cats=Object.entries(a.c).map(([c,v])=>`<div class="mut" style="margin-top:6px">${c}: ${v.toLocaleString()} บาท</div>`).join('');
   const items=Object.entries(a.ci||{}).map(([cat,mp])=>`<div style="margin-top:8px;font-weight:600">${CN[cat]||cat}</div>`+Object.entries(mp).sort((x,y)=>y[1].v-x[1].v).map(([n,e])=>{const us=Object.keys(e.u),m=us.length===1&&e.q>1?(+us[0]).toLocaleString()+' × '+e.q.toLocaleString()+' = ':(e.q>1?e.q.toLocaleString()+' รายการ = ':'');return `<div class="mut" style="margin-left:12px">• ${esc(n)}: ${m}${e.v.toLocaleString()} บาท</div>`}).join('')).join('');
-  return `<details class="card"><summary><b>${nm}</b> · ${a.n} งาน · <b>${a.t.toLocaleString()} บาท</b></summary>${cats}<div style="margin-top:8px;font-weight:600">รายการบริการ (แยกตามประเภท):</div>${items}</details>`}).join('')||'<p class="mut">ยังไม่มีข้อมูลยอดขาย</p>'}
+  return `<details class="card"><summary><b>${nm}</b> · ${a.n} งาน · <b>${a.t.toLocaleString()} บาท</b></summary>${cats}${saleList(a.s)}<div style="margin-top:8px;font-weight:600">รายการบริการ (แยกตามประเภท):</div>${items}</details>`}).join('')||'<p class="mut">ยังไม่มีข้อมูลยอดขาย</p>'}
 const fmtD=d=>d.split('-').reverse().join('/');
 function dueList(){return S.jobs.filter(j=>j.pickup&&j.st<2).sort((a,b)=>a.pickup.localeCompare(b.pickup)||(a.pkt||'99:99').localeCompare(b.pkt||'99:99')||(a.ts||0)-(b.ts||0))}
 function dueGroups(){const today=dk(new Date()),a=dueList().filter(j=>!noSt(j)&&j.pickup<=today);return{today,wip:a.filter(j=>j.st===0),ready:a.filter(j=>j.st===1)}}
