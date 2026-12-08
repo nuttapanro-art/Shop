@@ -50,7 +50,7 @@ section{display:none}section.on{display:block}
 <section id="new" class="on"><div class="card">
 <div class="row"><div><label>ชื่อลูกค้า</label><input id="nm"></div><div><label>เบอร์โทร</label><input id="ph" inputmode="tel" autocomplete="off" placeholder="กรอกเบอร์เพื่อค้นประวัติ"></div></div>
 <div id="hist"></div>
-<div class="row"><div><label>วันนัดรับ</label><input id="pk" type="date"></div><div><label>เวลานัดรับ</label><input id="pkt" type="time"></div></div>
+<div class="row"><div><label id="pkLabel">วันนัดรับ <span class="low">*จำเป็นต้องระบุ</span></label><input id="pk" type="date"></div><div><label>เวลานัดรับ</label><input id="pkt" type="time"></div></div>
 <label>ประเภทงาน</label>
 <select id="cat"><option value="shoe">ซ่อมรองเท้า</option><option value="key">ทำกุญแจ</option><option value="bag">ซ่อมกระเป๋าเดินทาง</option><option value="gbag">ซ่อมกระเป๋าทั่วไป</option><option value="remote">เปลี่ยนถ่านรีโมท</option></select>
 <div id="shoeOpt" class="row"><div><label>เพศ</label><select id="gd"><option>ชาย</option><option>หญิง</option></select></div>
@@ -60,7 +60,7 @@ section{display:none}section.on{display:block}
 <button onclick="addLine('',0)">+ เพิ่มรายการเอง</button>
 <div class="tot" id="tot">รวม 0 บาท</div>
  <div class="row"><div><label>มัดจำ (บาท)</label><input id="dep" type="number" min="0" inputmode="decimal" placeholder="0"></div><div><label>คงเหลือหลังหักมัดจำ (บาท)</label><input id="balDue" value="0" readonly tabindex="-1" style="font-weight:700"></div></div>
- <label>วิธีรับเงิน ต้องติ๊ก 1 ช่อง (เงินสด/เงินโอน โดยช่องมัดจำว่าง = จ่ายเต็มจำนวน)</label><div class="row"><label><input id="cashCheck" type="checkbox" style="width:auto"> เงินสด</label><label><input id="transferCheck" type="checkbox" style="width:auto"> เงินโอน</label><label><input id="unpaidCheck" type="checkbox" style="width:auto"> ยังไม่จ่าย</label></div>
+ <label>วิธีรับเงิน <span class="low">*บังคับเลือก 1 ช่อง: เงินสด หรือ เงินโอน</span> (ช่องมัดจำว่าง = รับเต็มจำนวน)</label><div class="row"><label><input id="cashCheck" type="checkbox" style="width:auto"> เงินสด</label><label><input id="transferCheck" type="checkbox" style="width:auto"> เงินโอน</label></div>
 <label>หมายเหตุ</label><textarea id="nt" rows="2"></textarea>
 <label>รูปถ่าย (แนบในงาน)</label><input type="file" id="imgf" accept="image/*">
 <div class="act"><button class="p" onclick="saveJob(false)">บันทึกงาน</button><button id="svp" onclick="saveJob(true)">บันทึกและพิมพ์ใบรับ</button></div>
@@ -141,14 +141,14 @@ $('ph').addEventListener('input',custHist);
 $('nm').addEventListener('input',()=>{NMAUTO=false});
 
 
-function chips(){const c=$('cat').value;$('nm').placeholder=(c==='key'||c==='remote')?'ไม่บังคับ':'จำเป็นสำหรับงานซ่อม';$('svp').textContent=(c==='key'||c==='remote')?'บันทึกและพิมพ์ใบเสร็จ':'บันทึกและพิมพ์ใบรับ';$('shoeOpt').style.display=c==='shoe'?'flex':'none';
+function chips(){const c=$('cat').value;$('nm').placeholder=(c==='key'||c==='remote')?'ไม่บังคับ':'จำเป็นสำหรับงานซ่อม';$('svp').textContent=(c==='key'||c==='remote')?'บันทึกและพิมพ์ใบเสร็จ':'บันทึกและพิมพ์ใบรับ';$('shoeOpt').style.display=c==='shoe'?'flex':'none';$('pkLabel').innerHTML=c==='key'?'วันนัดรับ (ไม่จำเป็นสำหรับงานกุญแจ)':'วันนัดรับ <span class="low">*จำเป็นต้องระบุ</span>';
  $('chips').innerHTML=SV[c].map(s=>{const [n,p]=Array.isArray(s)?s:[s,0];return `<button type="button" onclick="addLine('${n}',${p})">+ ${n}${p?' ('+p+' บาท)':''}</button>`}).join('')}
 function addLine(n,p){const e=n&&L.find(x=>x.n===n&&(+x.p||0)===(+p||0));if(e)e.q=(+e.q||1)+1;else L.push({n,p,q:1});rl()}
 function lq(i,d){L[i].q=Math.max(1,(+L[i].q||1)+d);rl()}
 function rl(){$('lines').innerHTML=L.map((x,i)=>`<div class="ln"><input value="${esc(x.n)}" placeholder="รายการ" oninput="L[${i}].n=this.value"><input type="number" value="${x.p||''}" placeholder="ราคา/หน่วย" oninput="L[${i}].p=this.value;tt()"><span class="qt"><button type="button" onclick="lq(${i},-1)" aria-label="ลดจำนวน">−</button><b>${x.q||1}</b><button type="button" onclick="lq(${i},1)" aria-label="เพิ่มจำนวน">+</button></span><span class="lt" id="lt${i}">${((+x.p||0)*(+x.q||1)).toLocaleString()} บาท</span><button class="d" onclick="L.splice(${i},1);rl()" aria-label="ลบ">✕</button></div>`).join('');tt()}
 function tt(){L.forEach((x,i)=>{const e=$('lt'+i);if(e)e.textContent=((+x.p||0)*(+x.q||1)).toLocaleString()+' บาท'});$('tot').textContent=`รวม ${sumL(L).toLocaleString()} บาท`;showBal()}
 function showBal(){const t=sumL(L),d=money('dep'),p=d||($('cashCheck').checked!==$('transferCheck').checked?t:0);$('balDue').value=d>t?'มัดจำเกินยอดงาน':(t-p).toLocaleString()}
-$('dep').addEventListener('input',showBal);['cashCheck','transferCheck'].forEach(i=>$(i).addEventListener('change',showBal));
+$('dep').addEventListener('input',showBal);$('cashCheck').addEventListener('change',()=>{if($('cashCheck').checked)$('transferCheck').checked=false;showBal()});$('transferCheck').addEventListener('change',()=>{if($('transferCheck').checked)$('cashCheck').checked=false;showBal()});
 
 let JOBIMG='';
 $('imgf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{JOBIMG=r.result};r.readAsDataURL(f)};
@@ -156,11 +156,13 @@ function saveJob(print){
   if(!(isAdmin()||ROLE==='staff')){alert('ไม่มีสิทธิ์รับงาน');return}{const c0=$('cat').value;if(!(c0==='key'||c0==='remote')){if(!$('nm').value.trim()){alert('งานซ่อมต้องกรอกชื่อลูกค้า');return}if(!/\d/.test($('ph').value)){alert('งานซ่อมต้องกรอกเบอร์โทรลูกค้า');return}}}
  const lines=L.filter(x=>x.n.trim()).map(x=>{const q=Math.max(1,+x.q||1),u=+x.p||0;return {n:x.n,p:u*q,q,u}});
  if(!lines.length){alert('กรุณาเลือกหรือเพิ่มรายการบริการ');return}
- {const must=['key','remote'].includes($('cat').value)||money('dep')>0,u=$('unpaidCheck').checked;if($('cashCheck').checked+$('transferCheck').checked+u!==1||(must&&u)){alert(must?'ต้องติ๊ก เงินสด หรือ เงินโอน 1 ช่อง':'ต้องติ๊ก 1 ช่อง: เงินสด / เงินโอน / ยังไม่จ่าย');return}}
- const P={shoe:'S',key:'K',bag:'B',gbag:'G',remote:'R'},c=$('cat').value;const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][new Date().getMonth()];if(S.month!==mon){S.month=mon;S.cn={}};S.cn=S.cn||{};S.cn[c]=Math.max(S.cn[c]||0,noMax(P[c]+mon))+1;
-  const cash=$('cashCheck').checked,transfer=$('transferCheck').checked,paid=money('dep')||(cash!==transfer?sum(lines):0);if(paid>sum(lines)){alert('ยอดมัดจำเกินยอดงาน');return}if((paid&&cash===transfer)||(cash&&transfer)){alert('เลือกวิธีชำระมัดจำ 1 ช่อง');return}
+ const cash=$('cashCheck').checked,transfer=$('transferCheck').checked,c=$('cat').value;
+ if(cash===transfer){alert('กรุณาติ๊กเลือกวิธีรับเงิน 1 ช่องเท่านั้น: เงินสด หรือ เงินโอน');return}
+ if(c!=='key'&&!$('pk').value){alert('กรุณาระบุวันนัดรับก่อนบันทึกหรือพิมพ์งาน');$('pk').focus();return}
+ const P={shoe:'S',key:'K',bag:'B',gbag:'G',remote:'R'};const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][new Date().getMonth()];if(S.month!==mon){S.month=mon;S.cn={}};S.cn=S.cn||{};S.cn[c]=Math.max(S.cn[c]||0,noMax(P[c]+mon))+1;
+  const paid=money('dep')||(cash!==transfer?sum(lines):0);if(paid>sum(lines)){alert('ยอดมัดจำเกินยอดงาน');return}if((paid&&cash===transfer)||(cash&&transfer)){alert('เลือกวิธีชำระมัดจำ 1 ช่อง');return}
   const j={id:(S.seq++,Date.now()),no:P[c]+mon+String(S.cn[c]).padStart(3,'0'),name:$('nm').value.trim(),phone:$('ph').value.trim(),cat:$('cat').value,gd:$('gd').value,ty:$('ty').value,lines,note:$('nt').value,st:(c==='key'||c==='remote')?2:0,ts:Date.now(),pickup:$('pk').value,pkt:$('pkt').value,deposit:paid,payments:paid?[{cash:cash?paid:0,transfer:transfer?paid:0,ts:Date.now()}]:[],image:JOBIMG,at:new Date().toLocaleString('th-TH')};
-  S.jobs.unshift(j);save();L=[];['nm','ph','nt','pk','pkt','dep'].forEach(i=>$(i).value='');$('cashCheck').checked=$('transferCheck').checked=$('unpaidCheck').checked=false;NMAUTO=false;$('hist').innerHTML='';$('imgf').value='';JOBIMG='';rl();
+  S.jobs.unshift(j);save();L=[];['nm','ph','nt','pk','pkt','dep'].forEach(i=>$(i).value='');$('cashCheck').checked=$('transferCheck').checked=false;NMAUTO=false;$('hist').innerHTML='';$('imgf').value='';JOBIMG='';rl();
  if(print)pr(j.id,noSt(j)?'receipt':'ticket');else alert('บันทึกงาน '+no(j)+' แล้ว')}
 const no=j=>j.no||'J'+String(j.id).padStart(4,'0');
 
@@ -173,7 +175,7 @@ function rJobs(){dupBox();const q=$('qj').value.trim().toLowerCase();
  $('jl').innerHTML=a.map(j=>`<div class="card"><b>${no(j)}</b> · ${esc(j.name)||'<span class="mut">ไม่ระบุชื่อ</span>'} <span class="mut">${esc(j.phone)}</span><div class="mut">${label(j)} · ${esc(j.lines.map(lnm).join(', '))}</div>
   <div>${sum(j.lines).toLocaleString()} บาท ${stTag(j)}${j.pickup?' · นัดรับ '+j.pickup:''}${paidTotal(j)?` · ชำระแล้ว ${paidTotal(j).toLocaleString()} บาท · คงเหลือ ${dueAmount(j).toLocaleString()} บาท`:''}${(hp(j)&&S.jobs.filter(x=>hp(x)===hp(j)).length>1)?' <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:10px;background:var(--pri);color:var(--onpri);font-size:12px;font-weight:700">★ ลูกค้าประจำ</span>':''}</div>${j.image?`<img src="${j.image}" style="max-width:120px;max-height:90px;margin-top:6px;border:1px solid var(--line);border-radius:6px">`:''}<div class="mut">รับงาน: ${j.at}</div>${j.fat?`<div class="mut">เสร็จแล้ว: ${esc(j.fat)}</div>`:''}${j.st>=2?`<div style="color:var(--pri);font-weight:600">✔ ลูกค้ารับแล้ว: ${esc(j.dat||(noSt(j)?j.at:'')||'ไม่มีบันทึกวันเวลา')}</div>`:''}
   <div class="act">${isAdmin()&&j.st!==2?`<select style="width:auto" onchange="if(!guard())return;S.jobs.find(x=>x.id==${j.id}).st=+this.value;save();rJobs()">${ST.slice(0,2).map((s,i)=>`<option value="${i}"${i===j.st?' selected':''}>${s}</option>`).join('')}</select>`:''}
-  ${noSt(j)?'':`<button onclick="pr(${j.id},'ticket')">พิมพ์ใบรับ</button>`}<button onclick="pr(${j.id},'receipt')">พิมพ์ใบเสร็จ</button>${isAdmin()?`<button class="d" onclick="delJob(${j.id})">ลบ</button>`:''}</div></div>`).join('')||'<p class="mut">ยังไม่มีงาน ไปที่แท็บ "รับงาน" เพื่อเพิ่มงานแรก</p>'}
+  ${noSt(j)?'':`<button onclick="pr(${j.id},'ticket')">พิมพ์ใบรับ</button>`}<button onclick="pr(${j.id},'receipt')">พิมพ์ใบเสร็จ</button>${isAdmin()?`<button onclick="editPickup(${j.id})">แก้ไขวันนัดรับ</button><button class="d" onclick="delJob(${j.id})">ลบ</button>`:''}</div></div>`).join('')||'<p class="mut">ยังไม่มีงาน ไปที่แท็บ "รับงาน" เพื่อเพิ่มงานแรก</p>'}
 function delJob(id){if(!guard())return;if(confirm('ลบงานนี้?')){const x=S.jobs.find(j=>j.id===id);if(x)(S.del=S.del||[]).push(jk(x));S.jobs=S.jobs.filter(j=>j!==x);save();rJobs()}}
  function money(id){return Math.max(0,+$(id).value||0)}
  function paidTotal(j){const ps=Array.isArray(j.payments)?j.payments:[],logged=ps.reduce((n,p)=>n+(+p.cash||0)+(+p.transfer||0),0);return (+j.legacyPaid||(!ps.length?(+j.deposit||0):0))+logged}
@@ -237,26 +239,101 @@ let RM='d';
 function jdate(j){if(j.ts)return new Date(j.ts);const m=/(\d+)\/(\d+)\/(\d+)/.exec(j.at||'');if(!m)return null;let y=+m[3];if(y>2400)y-=543;return new Date(y,+m[2]-1,+m[1])}
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function setRM(m){RM=m;$('rbd').classList.toggle('p',m==='d');$('rbm').classList.toggle('p',m==='m');rRep()}
-function payJob(id,m){if(!(isAdmin()||ROLE==='staff'))return;const j=S.jobs.find(x=>x.id==id);if(!j)return;const v=dueAmount(j);if(!v||!confirm(no(j)+' บันทึกรับ'+(m==='cash'?'เงินสด ':'เงินโอน ')+v.toLocaleString()+' บาท?'))return;if(!Array.isArray(j.payments)||!j.payments.length)j.legacyPaid=paidTotal(j);j.payments=arr(j.payments);j.payments.push({cash:m==='cash'?v:0,transfer:m==='transfer'?v:0,ts:j.dts||j.ts||Date.now()});j.deposit=(+j.deposit||0)+v;save();rRep();rJobs()}
-function saleList(list){if(!list.length)return '';
+function unk(j){return +j.legacyPaid||(!(Array.isArray(j.payments)&&j.payments.length)?(+j.deposit||0):0)}
+function payJob(id,m,old){if(!(isAdmin()||ROLE==='staff'))return;const j=S.jobs.find(x=>x.id==id);if(!j)return;const u=unk(j),v=old?u:dueAmount(j),ts=(!old&&j.dts)||j.ts||Date.now();
+ if(!v||!confirm(no(j)+' ระบุเป็น'+(m==='cash'?'เงินสด ':'เงินโอน ')+v.toLocaleString()+' บาท ลงยอดวันที่ '+new Date(ts).toLocaleDateString('th-TH')+' ?'))return;
+ j.payments=Array.isArray(j.payments)?j.payments:[];j.legacyPaid=old?0:u;j.payments.push({cash:m==='cash'?v:0,transfer:m==='transfer'?v:0,ts});if(!old)j.deposit=(+j.deposit||0)+v;save();rRep();rJobs()}
+const localISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function paymentDateLabel(ts){return new Date(+ts||Date.now()).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})}
+function editPickup(id){
+ if(!guard())return;
+ const j=S.jobs.find(x=>x.id==id);if(!j)return;
+ const raw=prompt('แก้ไขวันนัดรับ (รูปแบบ YYYY-MM-DD)\nเลขงาน '+no(j)+'\nเว้นว่างเพื่อลบวันนัดรับ',j.pickup||'');
+ if(raw===null)return;
+ const value=raw.trim();
+ if(value){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)){alert('รูปแบบวันที่ไม่ถูกต้อง กรุณากรอก YYYY-MM-DD');return}
+  const [y,m,d]=value.split('-').map(Number),dateObj=new Date(y,m-1,d,12,0,0,0);
+  if(dateObj.getFullYear()!==y||dateObj.getMonth()!==m-1||dateObj.getDate()!==d){alert('วันที่ไม่ถูกต้อง');return}
+ }
+ j.pickup=value;
+ if(!value)j.pkt='';
+ save();rJobs();checkDue();renderDueTable();
+}
+function editPayment(id,index){
+ if(!guard())return;
+ const j=S.jobs.find(x=>x.id==id),ps=Array.isArray(j?.payments)?j.payments:[],p=ps[index];if(!j||!p)return;
+ const cashRaw=prompt('แก้ไขยอดเงินสด (บาท)\nเลขงาน '+no(j),String(+p.cash||0));if(cashRaw===null)return;
+ const transferRaw=prompt('แก้ไขยอดเงินโอน (บาท)\nเลขงาน '+no(j),String(+p.transfer||0));if(transferRaw===null)return;
+ const cash=Number(cashRaw),transfer=Number(transferRaw);
+ if(!Number.isFinite(cash)||!Number.isFinite(transfer)||cash<0||transfer<0){alert('กรุณากรอกจำนวนเงินเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');return}
+ const currentDate=localISO(new Date(+p.ts||j.ts||Date.now()));
+ const dateRaw=prompt('วันที่รับเงินจริง (รูปแบบ YYYY-MM-DD)\nเช่น 2026-12-08',currentDate);if(dateRaw===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)){alert('รูปแบบวันที่ไม่ถูกต้อง');return}
+ const [y,m,d]=dateRaw.split('-').map(Number),dateObj=new Date(y,m-1,d,12,0,0,0);
+ if(dateObj.getFullYear()!==y||dateObj.getMonth()!==m-1||dateObj.getDate()!==d){alert('วันที่ไม่ถูกต้อง');return}
+ if(cash+transfer===0&&!confirm('ยอดเงินสดและเงินโอนเป็น 0 บาท ต้องการลบรายการรับเงินนี้หรือไม่?'))return;
+ if(cash+transfer===0)ps.splice(index,1);else{p.cash=cash;p.transfer=transfer;p.ts=dateObj.getTime()}
+ j.payments=ps;j.legacyPaid=+j.legacyPaid||0;j.deposit=ps.reduce((n,x)=>n+(+x.cash||0)+(+x.transfer||0),0)+j.legacyPaid;
+ save();rRep();rJobs();
+}
+function editLegacyPayment(id){
+ if(!guard())return;
+ const j=S.jobs.find(x=>x.id==id);if(!j)return;const amount=unk(j);if(!amount)return;
+ const cashRaw=prompt('ยอดเดิมไม่ระบุวิธีรับเงิน — กรอกยอดเงินสด (บาท)',String(amount));if(cashRaw===null)return;
+ const transferRaw=prompt('กรอกยอดเงินโอน (บาท)', '0');if(transferRaw===null)return;
+ const cash=Number(cashRaw),transfer=Number(transferRaw);if(!Number.isFinite(cash)||!Number.isFinite(transfer)||cash<0||transfer<0||cash+transfer<=0){alert('กรุณากรอกยอดเงินสด/เงินโอนให้ถูกต้อง และรวมกันมากกว่า 0');return}
+ const dateRaw=prompt('วันที่รับเงินจริง (รูปแบบ YYYY-MM-DD)',localISO(j.dts?new Date(j.dts):new Date(j.ts||Date.now())));if(dateRaw===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)){alert('รูปแบบวันที่ไม่ถูกต้อง');return}
+ const [y,m,d]=dateRaw.split('-').map(Number),dateObj=new Date(y,m-1,d,12,0,0,0);if(dateObj.getFullYear()!==y||dateObj.getMonth()!==m-1||dateObj.getDate()!==d){alert('วันที่ไม่ถูกต้อง');return}
+ j.payments=[...(Array.isArray(j.payments)?j.payments:[]),{cash,transfer,ts:dateObj.getTime()}];j.legacyPaid=0;j.deposit=j.payments.reduce((n,x)=>n+(+x.cash||0)+(+x.transfer||0),0);save();rRep();rJobs();
+}
+function saleList(list,dated){if(!list.length)return '';
  const rows=list.slice().sort((x,y)=>jdate(y)-jdate(x)).map(j=>{
-  const d=jdate(j),t=j.ts?d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.':'ไม่มีเวลา',when=RM==='d'?t:d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+t;
+  const d=jdate(j),t=j.ts?d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.':'ไม่มีเวลา',when=RM==='d'&&!dated?t:d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+t;
   const items=j.lines.map(x=>{const q=Math.max(1,+x.q||1),v=+x.p||0,u=x.u!=null?+x.u:v/q;return `<div class="mut" style="margin-left:12px">• ${esc(x.n)}: ${q>1?u.toLocaleString()+' × '+q+' = ':''}${v.toLocaleString()} บาท</div>`}).join('');
   const ps=Array.isArray(j.payments)?j.payments:[],cash=ps.reduce((n,p)=>n+(+p.cash||0),0),tr=ps.reduce((n,p)=>n+(+p.transfer||0),0),paid=paidTotal(j);
-  let pay=paid?`<div class="mut">ชำระแล้ว ${paid.toLocaleString()} บาท${cash?' · เงินสด '+cash.toLocaleString():''}${tr?' · เงินโอน '+tr.toLocaleString():''}${dueAmount(j)?' · คงเหลือ '+dueAmount(j).toLocaleString()+' บาท':''}</div>`:'<div class="mut">ยังไม่ระบุการชำระ</div>';
-  const due=dueAmount(j);if(due&&j.st>=2)pay+=`<div class="act"><span class="mut">ค้าง ${due.toLocaleString()} บาท รับเป็น</span><button onclick="payJob(${j.id},'cash')">เงินสด</button><button onclick="payJob(${j.id},'transfer')">เงินโอน</button></div>`;
-  return `<div style="border-top:1px solid var(--line);padding:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${when}</b> · ${no(j)} · ${esc(j.name)||'ไม่ระบุชื่อ'}</span><b style="white-space:nowrap">${sum(j.lines).toLocaleString()} บาท</b></div><div class="mut">${esc(label(j))}</div>${items}${pay}</div>`}).join('');
+  let pay=paid?`<div class="mut">ชำระแล้ว ${paid.toLocaleString()} บาท${cash?' · เงินสด '+cash.toLocaleString():''}${tr?' · เงินโอน '+tr.toLocaleString():''}${dueAmount(j)?' · คงเหลือ '+dueAmount(j).toLocaleString()+' บาท':''}</div>`:`<div class="mut">${j.st>=2?'ไม่ระบุการชำระ':'ยังไม่จ่าย (รอรับของ)'}</div>`;
+  if(ps.length)pay+=ps.map((p,i)=>`<div class="mut" style="margin:3px 0 3px 10px">รับเงินจริง ${paymentDateLabel(p.ts||j.ts)} · เงินสด ${(+p.cash||0).toLocaleString()} บาท · เงินโอน ${(+p.transfer||0).toLocaleString()} บาท ${isAdmin()?`<button style="padding:3px 8px" onclick="editPayment(${j.id},${i})">แก้ไข</button>`:''}</div>`).join('');
+  const due=dueAmount(j),old=unk(j),btn=(txt,o)=>`<div class="act" style="align-items:center"><span class="mut">${txt}</span><button onclick="payJob(${j.id},'cash',${o})">เงินสด</button><button onclick="payJob(${j.id},'transfer',${o})">เงินโอน</button></div>`;
+  if(old){pay+=btn('ยอด '+old.toLocaleString()+' บาท ไม่ระบุวิธี ระบุเป็น',1);if(isAdmin())pay+=`<div class="act"><button onclick="editLegacyPayment(${j.id})">แอดมิน: แก้ยอดเงินสด/เงินโอนเดิม</button></div>`}
+  if(due)pay+=btn((j.st>=2?'ค้าง ':'ถ้ารับเงินแล้ว ')+due.toLocaleString()+' บาท ระบุเป็น',0);
+  return `<div style="border-top:1px solid var(--line);padding:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${when}</b> · ${no(j)} · ${esc(j.name)||'ไม่ระบุชื่อ'}</span><b style="white-space:nowrap">${sum(j.lines).toLocaleString()} บาท</b></div><div class="mut">${esc(label(j))}${j.pickup?' · นัดรับ '+esc(j.pickup):' · ยังไม่กำหนดวันนัดรับ'}</div>${items}${pay}${isAdmin()?`<div class="act"><button style="padding:4px 9px" onclick="editPickup(${j.id})">แก้ไขวันนัดรับ</button></div>`:''}</div>`}).join('');
  return `<div style="margin:8px 0 4px;font-weight:600">รายการขายแต่ละรายการ (ล่าสุดอยู่บน):</div>${rows}`}
  function rRep(){const only=$('rpd').value==='1',g={},kd=dk(new Date()),km=kd.slice(0,7);let td=0,tm=0,pcd=0,ptd=0,pcm=0,ptm=0;const PM={};
   S.jobs.forEach(j=>{(Array.isArray(j.payments)?j.payments:[]).forEach(p=>{const pf=dk(new Date(p.ts||j.ts||0)),cash=+p.cash||0,transfer=+p.transfer||0;const pk=RM==='d'?pf:pf.slice(0,7),b=PM[pk]=PM[pk]||{c:0,t:0};b.c+=cash;b.t+=transfer;if(pf===kd){pcd+=cash;ptd+=transfer}if(pf.slice(0,7)===km){pcm+=cash;ptm+=transfer}});if(only&&j.st<2)return;const d=jdate(j);if(!d)return;const f=dk(d),t=sum(j.lines),k=RM==='d'?f:f.slice(0,7),a=g[k]=g[k]||{n:0,t:0,c:{},i:{}};
   a.n++;a.t+=t;(a.s=a.s||[]).push(j);a.c[CN[j.cat]]=(a.c[CN[j.cat]]||0)+t;(a.ci=a.ci||{})[j.cat]=a.ci[j.cat]||{};j.lines.forEach(x=>{const q=Math.max(1,+x.q||1),v=+x.p||0,u=x.u!=null?+x.u:v/q,e=a.ci[j.cat][x.n]=a.ci[j.cat][x.n]||{q:0,v:0,u:{}};e.q+=q;e.v+=v;e.u[u]=1});if(f===kd)td+=t;if(f.slice(0,7)===km)tm+=t});
-  $('rtd').textContent=td.toLocaleString()+' บาท';$('rtm').textContent=tm.toLocaleString()+' บาท';$('paidSummary').innerHTML=`<b>ยอดรับชำระแยกตามวิธี</b><div class="row"><div>วันนี้ · เงินสด <b>${pcd.toLocaleString()}</b> บาท · เงินโอน <b>${ptd.toLocaleString()}</b> บาท · รวม <b>${(pcd+ptd).toLocaleString()}</b> บาท</div><div>เดือนนี้ · เงินสด <b>${pcm.toLocaleString()}</b> บาท · เงินโอน <b>${ptm.toLocaleString()}</b> บาท · รวม <b>${(pcm+ptm).toLocaleString()}</b> บาท</div></div>`;
+  $('rtd').textContent=td.toLocaleString()+' บาท';$('rtm').textContent=tm.toLocaleString()+' บาท';
+ // สร้างยอดโอนจากรายการรับเงินจริงเท่านั้น และจัดกลุ่มตามวันที่รับเงินจริงของแต่ละรายการ
+ const transferRecords={};
+ S.jobs.forEach(j=>(Array.isArray(j.payments)?j.payments:[]).forEach(p=>{
+  const amount=+p.transfer||0,ts=+p.ts||+j.ts||0;
+  if(amount<=0||!ts)return;
+  const day=dk(new Date(ts));
+  (transferRecords[day]=transferRecords[day]||[]).push({j,p,amount,ts});
+ }));
+ const selectedTransferDate=$('transferDate')?.value||localISO(new Date());
+ const selectedTransferRows=(transferRecords[selectedTransferDate]||[]).slice().sort((a,b)=>b.ts-a.ts);
+ const selectedTransferTotal=selectedTransferRows.reduce((n,x)=>n+x.amount,0);
+ const selectedParts=selectedTransferDate.split('-').map(Number);
+ const selectedDateLabel=selectedParts.length===3?new Date(selectedParts[0],selectedParts[1]-1,selectedParts[2],12).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):selectedTransferDate;
+ const selectedTransferDetails=selectedTransferRows.map(x=>{
+  const time=new Date(x.ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:6px 0"><span><b>${no(x.j)}</b> · ${esc(x.j.name)||'ไม่ระบุชื่อ'} <span class="mut">${time} น.</span></span><b>${x.amount.toLocaleString()} บาท</b></div>`;
+ }).join('');
+ const transferDayRows=Object.keys(transferRecords).sort().reverse().map(k=>{
+  const amount=transferRecords[k].reduce((n,x)=>n+x.amount,0),parts=k.split('-').map(Number);
+  const labelDate=new Date(parts[0],parts[1]-1,parts[2],12).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+  return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:6px 0"><button type="button" style="padding:4px 8px" onclick="$('transferDate').value='${k}';rRep()">${labelDate}</button><span>เงินโอนจริง <b>${amount.toLocaleString()} บาท</b></span></div>`;
+ }).join('');
+ $('paidSummary').innerHTML=`<b>ยอดรับชำระแยกตามวิธี</b><div class="row"><div>วันนี้ · เงินสด <b>${pcd.toLocaleString()}</b> บาท · เงินโอน <b>${ptd.toLocaleString()}</b> บาท · รวม <b>${(pcd+ptd).toLocaleString()}</b> บาท</div><div>เดือนนี้ · เงินสด <b>${pcm.toLocaleString()}</b> บาท · เงินโอน <b>${ptm.toLocaleString()}</b> บาท · รวม <b>${(pcm+ptm).toLocaleString()}</b> บาท</div></div><div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b>สรุปยอดเงินโอนจริงรายวัน</b><div class="mut">นับเฉพาะยอดเงินโอนในรายการรับเงินจริง และแยกตามวันที่รับเงินแต่ละรายการ ไม่รวมยอดของวันอื่น</div><label for="transferDate">เลือกวันที่ตรวจสอบ</label><input id="transferDate" type="date" value="${esc(selectedTransferDate)}" onchange="rRep()" style="max-width:220px"><div style="margin-top:8px;font-size:16px">ยอดโอนจริงวันที่ <b>${selectedDateLabel}</b>: <b>${selectedTransferTotal.toLocaleString()} บาท</b></div>${selectedTransferDetails||'<div class="mut" style="border-top:1px solid var(--line);padding:6px 0">ไม่มีรายการรับเงินโอนในวันที่เลือก</div>'}</div><div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><b>ยอดเงินโอนแยกแต่ละวัน</b>${transferDayRows||'<div class="mut">ยังไม่มีรายการรับเงินจริงที่ระบุเป็นเงินโอน</div>'}</div><div class="mut" style="margin-top:8px">รายการเก่าที่ยังไม่ระบุวิธีรับเงินจะไม่ถูกนับเป็นยอดโอน จนกว่าแอดมินจะระบุวิธีรับเงินให้เรียบร้อย</div>`;
  Object.keys(PM).forEach(k=>{g[k]=g[k]||{n:0,t:0,c:{},i:{}}});const ks=Object.keys(g).sort().reverse();
- $('rl').innerHTML=ks.map(k=>{const p=k.split('-'),dt=new Date(+p[0],+p[1]-1,+(p[2]||1)),a=g[k];
+ const bad=S.jobs.filter(j=>(j.st>=2&&dueAmount(j)>0)||unk(j)>0),open=new Set([...$('rl').querySelectorAll('details[open]')].map(e=>e.dataset.k));
+ $('rl').innerHTML=(bad.length?`<details class="card" data-k="unk"${open.has('unk')?' open':''}><summary><b>⚠ ไม่ระบุการชำระ ${bad.length} รายการ</b> (กดเพื่อแก้ไข)</summary>${saleList(bad,true)}</details>`:'')+(ks.map(k=>{const p=k.split('-'),dt=new Date(+p[0],+p[1]-1,+(p[2]||1)),a=g[k];
   const nm=dt.toLocaleDateString('th-TH',RM==='d'?{day:'numeric',month:'short',year:'numeric'}:{month:'long',year:'numeric'});
   const cats=Object.entries(a.c).map(([c,v])=>`<div class="mut" style="margin-top:6px">${c}: ${v.toLocaleString()} บาท</div>`).join('');
   const items=Object.entries(a.ci||{}).map(([cat,mp])=>`<div style="margin-top:8px;font-weight:600">${CN[cat]||cat}</div>`+Object.entries(mp).sort((x,y)=>y[1].v-x[1].v).map(([n,e])=>{const us=Object.keys(e.u),m=us.length===1&&e.q>1?(+us[0]).toLocaleString()+' × '+e.q.toLocaleString()+' = ':(e.q>1?e.q.toLocaleString()+' รายการ = ':'');return `<div class="mut" style="margin-left:12px">• ${esc(n)}: ${m}${e.v.toLocaleString()} บาท</div>`}).join('')).join('');
-  return `<details class="card"><summary><b>${nm}</b> · ${a.n} งาน · <b>${a.t.toLocaleString()} บาท</b><div class="mut">รับเงินสด ${(PM[k]?PM[k].c:0).toLocaleString()} บาท · เงินโอน ${(PM[k]?PM[k].t:0).toLocaleString()} บาท</div></summary>${cats}${saleList(a.s||[])}<div style="margin-top:8px;font-weight:600">รายการบริการ (แยกตามประเภท):</div>${items}</details>`}).join('')||'<p class="mut">ยังไม่มีข้อมูลยอดขาย</p>'}
+  return `<details class="card" data-k="${k}"${open.has(k)?' open':''}><summary><b>${nm}</b> · ${a.n} งาน · <b>${a.t.toLocaleString()} บาท</b><div class="mut">รับเงินสด ${(PM[k]?PM[k].c:0).toLocaleString()} บาท · เงินโอน ${(PM[k]?PM[k].t:0).toLocaleString()} บาท</div></summary>${cats}${saleList(a.s||[])}<div style="margin-top:8px;font-weight:600">รายการบริการ (แยกตามประเภท):</div>${items}</details>`}).join('')||'<p class="mut">ยังไม่มีข้อมูลยอดขาย</p>')}
 const fmtD=d=>d.split('-').reverse().join('/');
 function dueList(){return S.jobs.filter(j=>j.pickup&&j.st<2).sort((a,b)=>a.pickup.localeCompare(b.pickup)||(a.pkt||'99:99').localeCompare(b.pkt||'99:99')||(a.ts||0)-(b.ts||0))}
 function dueGroups(){const today=dk(new Date()),a=dueList().filter(j=>!noSt(j)&&j.pickup<=today);return{today,wip:a.filter(j=>j.st===0),ready:a.filter(j=>j.st===1)}}
