@@ -154,7 +154,7 @@ $('nm').addEventListener('input',()=>{NMAUTO=false});
 
 function chips(){const c=$('cat').value;$('nm').placeholder=(c==='key'||c==='remote')?'ไม่บังคับ':'จำเป็นสำหรับงานซ่อม';$('svp').textContent=(c==='key'||c==='remote')?'บันทึกและพิมพ์ใบเสร็จ':'บันทึกและพิมพ์ใบรับ';$('shoeOpt').style.display=c==='shoe'?'flex':'none';$('pk').closest('.row').style.display=(c==='key'||c==='remote')?'none':'';$('pkLabel').innerHTML=(c==='key'||c==='remote')?'วันนัดรับ (ไม่จำเป็นสำหรับงานกุญแจและเปลี่ยนถ่าน)':'วันนัดรับ <span class="low">*จำเป็นต้องระบุ</span>';
  saleChips()}
-function saleChips(){const c=$('cat').value,m=new Map(SV[c].map(s=>Array.isArray(s)?[s[0],s[1]]:[s,0]));S.stock.forEach(x=>{if(x.cat!==c&&x.cat!=='other')return;if(!m.has(x.n)||+x.p)m.set(x.n,+x.p||0)});
+function saleChips(){const c=$('cat').value,off=new Set(S.off||[]),m=new Map(SV[c].map(s=>Array.isArray(s)?[s[0],s[1]]:[s,0]).filter(([n])=>!off.has(c+'|'+n)&&!off.has('*|'+n)));S.stock.forEach(x=>{if(x.cat!==c&&x.cat!=='other')return;if(!m.has(x.n)||+x.p)m.set(x.n,+x.p||0)});
  $('chips').innerHTML=[...m].map(([n,p])=>`<button type="button" data-n="${esc(n)}" data-p="${p}" onclick="addLine(this.dataset.n,+this.dataset.p)">+ ${esc(n)}${p?' ('+p+' บาท)':''}</button>`).join('')}
 function addLine(n,p){const e=n&&L.find(x=>x.n===n&&(+x.p||0)===(+p||0));if(e)e.q=(+e.q||1)+1;else L.push({n,p,q:1});rl()}
 function lq(i,d){L[i].q=Math.max(1,(+L[i].q||1)+d);rl()}
@@ -236,17 +236,20 @@ function rCust(){const q=$('qc').value.trim().toLowerCase(),m={},n={},o=[];
  const hd=(t,k)=>`<h3 style="margin:14px 0 6px">${t} (${k})</h3>`;
  $('cl').innerHTML=(a.length?hd('ลูกค้ามีเบอร์โทร',a.length)+a.map(c=>card(c,c.j.length>1)).join(''):'')+(b.length?hd('ลูกค้าไม่ได้ใส่เบอร์',b.length)+'<div class="mut" style="margin-bottom:6px">ไม่นับเป็นลูกค้าประจำ เพราะไม่มีเบอร์ยืนยันตัวตน</div>'+b.map(c=>card(c,false)).join(''):'')+(z.length?hd('ลูกค้าไม่ระบุชื่อและเบอร์',z.length)+'<div class="mut" style="margin-bottom:6px">ไม่นับเป็นลูกค้าประจำ และไม่รวมงานเข้าด้วยกัน</div>'+z.map(c=>card(c,false)).join(''):'')||'<p class="mut">ประวัติลูกค้าจะแสดงที่นี่หลังบันทึกงานแรก</p>'}
 
-function addStock(){if(!guard())return;const n=$('sn').value.trim();if(!n)return;S.stock.push({n,q:+$('sq').value||0,svc:$('sq').value==='',cat:$('scat').value,p:+$('sp').value||0});$('sn').value=$('sq').value=$('sp').value='';save();rStock()}
+function addStock(){if(!guard())return;const n=$('sn').value.trim();if(!n)return;S.stock.push({n,q:+$('sq').value||0,svc:$('sq').value==='',cat:$('scat').value,p:+$('sp').value||0});unOff(n);$('sn').value=$('sq').value=$('sp').value='';save();rStock();saleChips()}
+const offKey=(n,c)=>(c==='other'?'*':c)+'|'+n;
+function unOff(n){S.off=(S.off||[]).filter(k=>k.slice(k.indexOf('|')+1)!==n)}
+function delStock(i){if(!guard())return;const x=S.stock[i];if(!x)return;const c=x.cat||Object.keys(SV).find(k=>SV[k].some(a=>(Array.isArray(a)?a[0]:a)===x.n))||'other';S.off=[...new Set([...(S.off||[]),offKey(x.n,c)])];S.stock.splice(i,1);save();rStock();saleChips()}
 function qty(i,d){if(!guard())return;S.stock[i].q=Math.max(0,S.stock[i].q+d);save();rStock()}
 function setQty(i,v){if(!guard())return;S.stock[i].q=Math.max(0,+v||0);S.stock[i].svc=false;save();rStock()}
-function setPrice(i,v){if(!guard())return;S.stock[i].p=Math.max(0,+v||0);save();rStock()}
-function loadStockPreset(){if(!guard())return;Object.entries(SV).forEach(([cat,arr])=>arr.forEach(s=>{const n=Array.isArray(s)?s[0]:s;const p=Array.isArray(s)?s[1]:0;if(!S.stock.find(x=>x.n===n))S.stock.push({n,q:0,cat,p})}));save();rStock()}
+function setPrice(i,v){if(!guard())return;S.stock[i].p=Math.max(0,+v||0);save();rStock();saleChips()}
+function loadStockPreset(){if(!guard())return;Object.entries(SV).forEach(([cat,arr])=>arr.forEach(s=>{const n=Array.isArray(s)?s[0]:s;const p=Array.isArray(s)?s[1]:0;unOff(n);if(!S.stock.find(x=>x.n===n))S.stock.push({n,q:0,svc:true,cat,p})}));save();rStock();saleChips()}
 const CATNAME={shoe:'ซ่อมรองเท้า',key:'ทำกุญแจ',bag:'ซ่อมกระเป๋าเดินทาง',gbag:'ซ่อมกระเป๋าทั่วไป',remote:'เปลี่ยนถ่านรีโมท',other:'อื่นๆ'};
 function rStock(){S.stock.forEach(s=>{if(s.p==null){const found=Object.values(SV).flat().find(x=>(Array.isArray(x)?x[0]:x)===s.n);s.p=Array.isArray(found)?found[1]:0}});const groups={};S.stock.forEach((s,i)=>{const c=s.cat||(Object.entries(SV).find(([k,a])=>a.map(x=>Array.isArray(x)?x[0]:x).includes(s.n))?.[0]||'other');(groups[c]=groups[c]||[]).push({s,i})});
   const html=Object.entries(groups).map(([c,arr])=>`<div class="card"><b>${CATNAME[c]||c}</b>${arr.map(({s,i})=>`<div class="row" style="align-items:center;margin-top:6px"><div style="flex:3"><b>${esc(s.n)}</b>${!s.svc&&s.q<=2?' <span class="low">ใกล้หมด</span>':''}</div>
   <div style="flex:1;min-width:80px">${isAdmin()?`<input type="number" value="${s.p||0}" onchange="setPrice(${i},this.value)" style="text-align:center" placeholder="ราคา">`:`<span>ราคา ${s.p||0}</span>`}</div>
   <div style="flex:1;min-width:80px">${isAdmin()?`<input type="number" value="${s.q}" onchange="setQty(${i},this.value)" style="text-align:center" placeholder="จำนวน">`:`<span>จำนวน ${s.q}</span>`}</div>
-  ${isAdmin()?`<button class="d" style="flex:0" onclick="if(confirm('ลบสินค้า?')){S.stock.splice(${i},1);save();rStock()}">ลบ</button>`:''}</div>`).join('')}</div>`).join('');
+  ${isAdmin()?`<button class="d" style="flex:0" onclick="if(confirm('ลบสินค้า?')){delStock(${i})}">ลบ</button>`:''}</div>`).join('')}</div>`).join('');
  $('sl').innerHTML=html||'<p class="mut">เพิ่มสินค้าด้านบน หรือกด "โหลดรายการเริ่มต้น"</p>'}
 function printStock(w){if(!S.stock.length){alert('ยังไม่มีรายการสต๊ก');return}const g={};S.stock.filter(s=>!s.svc).forEach(s=>{const c=s.cat||(Object.entries(SV).find(([k,a])=>a.map(x=>Array.isArray(x)?x[0]:x).includes(s.n))?.[0]||'other');(g[c]=g[c]||[]).push(s)});
  $('pst').textContent=w==='A4'?'@page{size:A4;margin:12mm}':'@page{size:80mm auto;margin:2mm}';const b=$('bill');b.className='b'+w;b.style.fontSize=w==='A4'?'20px':'16px';
