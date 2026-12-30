@@ -154,7 +154,9 @@ $('nm').addEventListener('input',()=>{NMAUTO=false});
 
 function chips(){const c=$('cat').value;$('nm').placeholder=(c==='key'||c==='remote')?'ไม่บังคับ':'จำเป็นสำหรับงานซ่อม';$('svp').textContent=(c==='key'||c==='remote')?'บันทึกและพิมพ์ใบเสร็จ':'บันทึกและพิมพ์ใบรับ';$('shoeOpt').style.display=c==='shoe'?'flex':'none';$('pk').closest('.row').style.display=(c==='key'||c==='remote')?'none':'';$('pkLabel').innerHTML=(c==='key'||c==='remote')?'วันนัดรับ (ไม่จำเป็นสำหรับงานกุญแจและเปลี่ยนถ่าน)':'วันนัดรับ <span class="low">*จำเป็นต้องระบุ</span>';
  saleChips()}
-function saleChips(){const c=$('cat').value,off=new Set(S.off||[]),m=new Map(SV[c].map(s=>Array.isArray(s)?[s[0],s[1]]:[s,0]).filter(([n])=>!off.has(c+'|'+n)&&!off.has('*|'+n)));S.stock.forEach(x=>{if(x.cat!==c&&x.cat!=='other')return;if(!m.has(x.n)||+x.p)m.set(x.n,+x.p||0)});
+function saleChips(){const c=$('cat').value,off=new Set(S.off||[]),pre=new Map(SV[c].map(s=>Array.isArray(s)?[s[0],s[1]]:[s,0])),m=new Map();
+ S.stock.forEach(x=>{if(x.cat===c||x.cat==='other')m.set(x.n,+x.p||pre.get(x.n)||0)});
+ pre.forEach((p,n)=>{if(!m.has(n)&&!off.has(c+'|'+n)&&!off.has('*|'+n))m.set(n,p)});
  $('chips').innerHTML=[...m].map(([n,p])=>`<button type="button" data-n="${esc(n)}" data-p="${p}" onclick="addLine(this.dataset.n,+this.dataset.p)">+ ${esc(n)}${p?' ('+p+' บาท)':''}</button>`).join('')}
 function addLine(n,p){const e=n&&L.find(x=>x.n===n&&(+x.p||0)===(+p||0));if(e)e.q=(+e.q||1)+1;else L.push({n,p,q:1});rl()}
 function lq(i,d){L[i].q=Math.max(1,(+L[i].q||1)+d);rl()}
@@ -240,13 +242,19 @@ function addStock(){if(!guard())return;const n=$('sn').value.trim();if(!n)return
 const offKey=(n,c)=>(c==='other'?'*':c)+'|'+n;
 function unOff(n){S.off=(S.off||[]).filter(k=>k.slice(k.indexOf('|')+1)!==n)}
 function delStock(i){if(!guard())return;const x=S.stock[i];if(!x)return;const c=x.cat||Object.keys(SV).find(k=>SV[k].some(a=>(Array.isArray(a)?a[0]:a)===x.n))||'other';S.off=[...new Set([...(S.off||[]),offKey(x.n,c)])];S.stock.splice(i,1);save();rStock();saleChips()}
+const stockCat=x=>x.cat||Object.keys(SV).find(k=>SV[k].some(a=>(Array.isArray(a)?a[0]:a)===x.n))||'other';
+function moveStock(i,d){if(!guard())return;const c=stockCat(S.stock[i]);let k=i+d;while(S.stock[k]&&stockCat(S.stock[k])!==c)k+=d;if(!S.stock[k])return;[S.stock[i],S.stock[k]]=[S.stock[k],S.stock[i]];save();rStock();saleChips()}
+function renameStock(i,v){if(!guard())return;const x=S.stock[i],n=v.trim(),old=x.n,c=stockCat(x);if(!n||n===old){rStock();return}
+ if(S.stock.some(y=>y!==x&&y.n===n&&stockCat(y)===c)){alert('มีชื่อนี้ในประเภทเดียวกันแล้ว');rStock();return}
+ unOff(n);S.off=[...new Set([...(S.off||[]),offKey(old,c)])];x.n=n;x.cat=c;
+ S.jobs.forEach(j=>(j.cut||[]).forEach(u=>{if(u.n===old&&(u.cat||c)===c)u.n=n}));save();rStock();saleChips()}
 function qty(i,d){if(!guard())return;S.stock[i].q=Math.max(0,S.stock[i].q+d);save();rStock()}
 function setQty(i,v){if(!guard())return;S.stock[i].q=Math.max(0,+v||0);S.stock[i].svc=false;save();rStock()}
 function setPrice(i,v){if(!guard())return;S.stock[i].p=Math.max(0,+v||0);save();rStock();saleChips()}
 function loadStockPreset(){if(!guard())return;Object.entries(SV).forEach(([cat,arr])=>arr.forEach(s=>{const n=Array.isArray(s)?s[0]:s;const p=Array.isArray(s)?s[1]:0;unOff(n);if(!S.stock.find(x=>x.n===n))S.stock.push({n,q:0,svc:true,cat,p})}));save();rStock();saleChips()}
 const CATNAME={shoe:'ซ่อมรองเท้า',key:'ทำกุญแจ',bag:'ซ่อมกระเป๋าเดินทาง',gbag:'ซ่อมกระเป๋าทั่วไป',remote:'เปลี่ยนถ่านรีโมท',other:'อื่นๆ'};
 function rStock(){S.stock.forEach(s=>{if(s.p==null){const found=Object.values(SV).flat().find(x=>(Array.isArray(x)?x[0]:x)===s.n);s.p=Array.isArray(found)?found[1]:0}});const groups={};S.stock.forEach((s,i)=>{const c=s.cat||(Object.entries(SV).find(([k,a])=>a.map(x=>Array.isArray(x)?x[0]:x).includes(s.n))?.[0]||'other');(groups[c]=groups[c]||[]).push({s,i})});
-  const html=Object.entries(groups).map(([c,arr])=>`<div class="card"><b>${CATNAME[c]||c}</b>${arr.map(({s,i})=>`<div class="row" style="align-items:center;margin-top:6px"><div style="flex:3"><b>${esc(s.n)}</b>${!s.svc&&s.q<=2?' <span class="low">ใกล้หมด</span>':''}</div>
+  const html=Object.entries(groups).map(([c,arr])=>`<div class="card"><b>${CATNAME[c]||c}</b>${arr.map(({s,i})=>`<div class="row" style="align-items:center;margin-top:6px"><div style="flex:3;min-width:160px">${isAdmin()?`<div style="display:flex;gap:4px;align-items:center"><button type="button" aria-label="เลื่อนขึ้น" style="flex:0;padding:4px 9px" onclick="moveStock(${i},-1)">▲</button><button type="button" aria-label="เลื่อนลง" style="flex:0;padding:4px 9px" onclick="moveStock(${i},1)">▼</button><input value="${esc(s.n)}" aria-label="ชื่อรายการ" onchange="renameStock(${i},this.value)" style="flex:1;min-width:0"></div>`:`<b>${esc(s.n)}</b>`}${!s.svc&&s.q<=2?' <span class="low">ใกล้หมด</span>':''}</div>
   <div style="flex:1;min-width:80px">${isAdmin()?`<input type="number" value="${s.p||0}" onchange="setPrice(${i},this.value)" style="text-align:center" placeholder="ราคา">`:`<span>ราคา ${s.p||0}</span>`}</div>
   <div style="flex:1;min-width:80px">${isAdmin()?`<input type="number" value="${s.q}" onchange="setQty(${i},this.value)" style="text-align:center" placeholder="จำนวน">`:`<span>จำนวน ${s.q}</span>`}</div>
   ${isAdmin()?`<button class="d" style="flex:0" onclick="if(confirm('ลบสินค้า?')){delStock(${i})}">ลบ</button>`:''}</div>`).join('')}</div>`).join('');
