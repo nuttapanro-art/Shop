@@ -91,7 +91,7 @@ section{display:none}section.on{display:block}
 <p style="margin:0 0 12px;color:#6b7280;font-size:13px">ศูนย์บริการซ่อมรองเท้า ทำกุญแจ ซ่อมกระเป๋า</p>
 <h2 style="margin:0 0 8px">เข้าสู่ระบบ</h2>
   <label>ผู้ใช้</label><select id="luser"></select>
-  <label>รหัสผ่าน</label><input id="lpw" type="password" placeholder="รหัสผ่าน">
+  <label>รหัสผ่าน</label><input id="lpw" type="password" placeholder="รหัสผ่าน" onkeydown="if(event.key==='Enter')unlock()">
   <div class="act"><button class="p" onclick="unlock()">เข้าใช้งาน</button></div>
   <p id="lerr" class="mut" style="color:var(--red)"></p>
  </div>
