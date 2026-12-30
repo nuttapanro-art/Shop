@@ -77,6 +77,14 @@ section{display:none}section.on{display:block}
 <section id="set"><div class="card"><label>โลโก้ร้าน (แสดงบนหัวบิล)</label><div id="lgp" class="mut">ยังไม่มีโลโก้</div><div class="act"><input type="file" id="lgf" accept="image/*" style="flex:1"><button class="d" onclick="delLogo()">ลบโลโก้</button></div><label>ชื่อร้าน (แสดงบรรทัดแรก)</label><input id="h0"><label>คำอธิบายบริการ</label><textarea id="h1" rows="2"></textarea><label>ที่อยู่</label><textarea id="h2" rows="2"></textarea><label>จุดสังเกต / ที่ตั้ง</label><textarea id="h3" rows="2"></textarea><label>เบอร์โทร</label><input id="h4"><label>LINE</label><input id="h5"><label>Facebook</label><input id="h6"><div class="act"><button class="p" onclick="saveHd()">บันทึกหัวบิล</button><button onclick="previewHd()">ดูตัวอย่างพิมพ์</button></div></div></section>
 </div>
 <div id="bill"></div>
+<div id="fbl" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:9998">
+ <div class="card" style="max-width:320px;width:90%">
+  <h3 style="margin:0 0 8px">เข้าสู่ระบบคลาวด์</h3>
+  <label for="fbe">อีเมลร้าน</label><input id="fbe" type="email" autocomplete="username">
+  <label for="fbp">รหัสผ่าน</label><input id="fbp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')fbLogin()">
+  <div id="fbm" class="mut" role="alert"></div>
+  <div class="act"><button class="p" onclick="fbLogin()">เข้าสู่ระบบ</button><button onclick="$('fbl').style.display='none'">ใช้ในเครื่องไปก่อน</button></div>
+ </div></div>
 <div id="lock" style="position:fixed;inset:0;background:var(--bg) url('https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1200') center/cover no-repeat;display:flex;align-items:center;justify-content:center;z-index:9999">
  <div class="card" style="max-width:320px;width:90%;background:rgba(255,255,255,.85);backdrop-filter:blur(6px)">
   <h1 style="margin:0 0 4px;color:#1f3a5f">MISTER S SERVICES</h1>
@@ -90,6 +98,7 @@ section{display:none}section.on{display:block}
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 const FB_CONFIG={apiKey:"AIzaSyAIBEJ7SyQDgqJLXSP_xcFWLVo6EWma9d0",authDomain:"mister-s-98a61.firebaseapp.com",databaseURL:"https://mister-s-98a61-default-rtdb.firebaseio.com",projectId:"mister-s-98a61",storageBucket:"mister-s-98a61.firebasestorage.app",messagingSenderId:"903592415703",appId:"1:903592415703:web:028aaec5b21b5822c67b92",measurementId:"G-2Z0M3N79GK"};
@@ -436,11 +445,17 @@ function onRemote(snap){
  cache();render();
  if(firstSnap){firstSnap=false;firebaseReady=true;sy('☁ เชื่อมต่อ Firebase แล้ว ซิงค์ real-time');if(dirty||extra)sync()}
  else{sy('☁ ซิงค์ข้อมูลแล้ว (real-time)');if(extra)sync()}}
+function fbLogin(){$('fbm').textContent='กำลังเข้าสู่ระบบ...';firebase.auth().signInWithEmailAndPassword($('fbe').value.trim(),$('fbp').value).then(()=>{$('fbp').value='';$('fbm').textContent=''}).catch(e=>{$('fbm').textContent='เข้าสู่ระบบไม่ได้: '+e.code})}
 async function initDb(){sy('กำลังเชื่อมต่อ Firebase...');
  try{
   if(FB_CONFIG.apiKey==='YOUR_API_KEY'){sy('ยังไม่ได้ใส่ Firebase config — ข้อมูลเก็บในเครื่องนี้เท่านั้น');return}
+  if(firebase.apps.length)return;
   firebase.initializeApp(FB_CONFIG);DB=firebase.database();
-  DB.ref('shop/data').on('value',onRemote,e=>sy('อ่านข้อมูลจาก Firebase ไม่ได้: '+e.message+' — ข้อมูลเก็บในเครื่องนี้'));
+  let listening=false;
+  firebase.auth().onAuthStateChanged(u=>{
+   if(!u){sy('ยังไม่ได้เข้าสู่ระบบคลาวด์ — ข้อมูลเก็บในเครื่องนี้');$('fbl').style.display='flex';return}
+   $('fbl').style.display='none';if(listening)return;listening=true;sy('กำลังดึงข้อมูล...');
+   DB.ref('shop/data').on('value',onRemote,e=>{listening=false;sy('อ่านข้อมูลจาก Firebase ไม่ได้: '+e.message+' — ข้อมูลเก็บในเครื่องนี้')})});
  }catch(e){sy('เชื่อมต่อ Firebase ไม่สำเร็จ: '+e.message)}}
 const USERS=[{u:'admin',p:'Nuttapan31',name:'พี่บอย',role:'admin'},{u:'staff',p:'0000',name:'พนักงาน ธีรวัฒน์',role:'staff'}]; // <- เพิ่ม/แก้ไขผู้ใช้ตรงนี้
 $('luser').innerHTML=USERS.map(x=>`<option value="${x.u}">${x.name} (${x.u})</option>`).join('');
