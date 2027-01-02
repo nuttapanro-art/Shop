@@ -179,13 +179,15 @@ function saveJob(print){
  if(unpaid){if(money('dep')){alert('ติ๊ก "ยังไม่ชำระ" แล้ว ไม่ต้องกรอกมัดจำ');return}}else if(cash===transfer){alert('กรุณาติ๊กเลือก เงินสด / เงินโอน / ยังไม่ชำระ 1 ช่อง');return}
  if(c!=='key'&&c!=='remote'&&!$('pk').value){alert('กรุณาระบุวันนัดรับก่อนบันทึกหรือพิมพ์งาน');$('pk').focus();return}
  if(money('dsc')>($('dscType').value==='p'?100:sum(lines))){alert('ส่วนลดเกินยอดงาน');return}const disc=discAmt(sum(lines)),net=sum(lines)-disc;
-  const P={shoe:'S',key:'K',bag:'B',gbag:'G',remote:'R'};const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][new Date().getMonth()];if(S.month!==mon){S.month=mon;S.cn={}};S.cn=S.cn||{};S.cn[c]=Math.max(S.cn[c]||0,noMax(P[c]+mon))+1;
+  const P={shoe:'S',key:'K',bag:'B',gbag:'G',remote:'R'};const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][new Date().getMonth()];if(S.month!==mon){S.month=mon;S.cn={}};S.cn=S.cn||{};S.cn[c]=freeNo(P[c]+mon);
   const paid=unpaid?0:money('dep')||(cash!==transfer?net:0);if(paid>net){alert('ยอดมัดจำเกินยอดงาน');return}if((paid&&cash===transfer)||(cash&&transfer)){alert('เลือกวิธีชำระมัดจำ 1 ช่อง');return}
   const j={id:(S.seq++,Date.now()),no:P[c]+mon+String(S.cn[c]).padStart(3,'0'),name:$('nm').value.trim(),phone:$('ph').value.trim(),cat:$('cat').value,lines,disc,detail:$('dt').value,note:$('nt').value,st:(c==='key'||c==='remote')?2:0,ts:Date.now(),pickup:(c==='key'||c==='remote')?'':$('pk').value,pkt:(c==='key'||c==='remote')?'':$('pkt').value,deposit:paid,payments:paid?[{cash:cash?paid:0,transfer:transfer?paid:0,ts:Date.now()}]:[],image:JOBIMG,at:new Date().toLocaleString('th-TH')};
   const st=cutStock(lines,c);j.cut=st.cut;S.jobs.unshift(j);save();rStock();if(st.short.length)alert('บันทึกงานแล้ว แต่สต๊อกไม่พอ กรุณาตรวจนับ:\n'+st.short.join('\n'));L=[];['nm','ph','nt','dt','pk','pkt','dep','dsc'].forEach(i=>$(i).value='');$('dscType').value='b';$('cashCheck').checked=$('transferCheck').checked=$('unpaidCheck').checked=false;NMAUTO=false;$('hist').innerHTML='';$('imgf').value='';JOBIMG='';rl();
  if(print)pr(j.id,noSt(j)?'receipt':'ticket');else alert('บันทึกงาน '+no(j)+' แล้ว')}
 const no=j=>j.no||'J'+String(j.id).padStart(4,'0');
 
+/* เลขว่างตัวแรก: เลขของงานที่ลบแล้วนำกลับมาใช้ */
+function freeNo(pre){const u=new Set(S.jobs.map(j=>j.no));let v=1;while(u.has(pre+String(v).padStart(3,'0')))v++;return v}
 function noMax(pre){return S.jobs.reduce((m,j)=>{const n=j.no||'';if(n.startsWith(pre)){const v=parseInt(n.slice(pre.length),10);if(v>m)m=v}return m},0)}
 function dupGroups(){const g={};S.jobs.forEach(j=>{if(j.no)(g[j.no]=g[j.no]||[]).push(j)});return Object.values(g).filter(a=>a.length>1)}
 function oldUnpaid(){return S.jobs.filter(j=>j.st>=2&&dueAmount(j)>0)}
