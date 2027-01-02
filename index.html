@@ -253,12 +253,27 @@ function setQty(i,v){if(!guard())return;S.stock[i].q=Math.max(0,+v||0);S.stock[i
 function setPrice(i,v){if(!guard())return;S.stock[i].p=Math.max(0,+v||0);save();rStock();saleChips()}
 function loadStockPreset(){if(!guard())return;Object.entries(SV).forEach(([cat,arr])=>arr.forEach(s=>{const n=Array.isArray(s)?s[0]:s;const p=Array.isArray(s)?s[1]:0;unOff(n);if(!S.stock.find(x=>x.n===n))S.stock.push({n,q:0,svc:true,cat,p})}));save();rStock();saleChips()}
 const CATNAME={shoe:'ซ่อมรองเท้า',key:'ทำกุญแจ',bag:'ซ่อมกระเป๋าเดินทาง',gbag:'ซ่อมกระเป๋าทั่วไป',remote:'เปลี่ยนถ่านรีโมท',other:'อื่นๆ'};
+
+/* ===== ป๊อปอัพเตือนสต๊อกใกล้หมด ===== */
+const lowLimit=()=>S.low==null?2:+S.low;
+const lowList=()=>arr(S.stock).filter(x=>!x.svc&&(+x.q||0)<=lowLimit()).sort((a,b)=>(+a.q||0)-(+b.q||0));
+let lowSeen={};
+function showLowPop(a){const o=$('lowPop');if(o)o.remove();const d=document.createElement('div');d.id='lowPop';
+ d.style.cssText='position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box';
+ d.innerHTML=`<div class="card" style="max-width:480px;width:100%;max-height:85vh;overflow:auto"><b style="color:var(--red);font-size:18px">⚠ สินค้าใกล้หมด / หมด (${a.length})</b>${a.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 0"><span>${esc(x.n)} <span class="mut">${CATNAME[stockCat(x)]||''}</span></span><b style="white-space:nowrap">${(+x.q||0)<=0?'หมด':'เหลือ '+x.q}</b></div>`).join('')}<div class="act"><button type="button" onclick="$('lowPop').remove()">รับทราบ</button></div></div>`;
+ document.body.appendChild(d)}
+/* เด้งเมื่อมีรายการใหม่ที่ใกล้หมด หรือจำนวนลดลงอีก */
+function checkLow(){if($('lock').style.display!=='none')return;const a=lowList(),fresh=a.some(x=>!(skey(x) in lowSeen)||(+x.q||0)<lowSeen[skey(x)]);
+ lowSeen=Object.fromEntries(a.map(x=>[skey(x),+x.q||0]));if(fresh)showLowPop(a)}
+function setLow(v){if(!guard())return;S.low=Math.max(0,+v||0);lowSeen={};save();rStock()}
 function rStock(){S.stock.forEach(s=>{if(s.p==null){const found=Object.values(SV).flat().find(x=>(Array.isArray(x)?x[0]:x)===s.n);s.p=Array.isArray(found)?found[1]:0}});const groups={};S.stock.forEach((s,i)=>{const c=s.cat||(Object.entries(SV).find(([k,a])=>a.map(x=>Array.isArray(x)?x[0]:x).includes(s.n))?.[0]||'other');(groups[c]=groups[c]||[]).push({s,i})});
   const html=Object.entries(groups).map(([c,arr])=>`<div class="card"><b>${CATNAME[c]||c}</b>${arr.map(({s,i})=>`<div class="row" style="align-items:center;margin-top:6px"><div style="flex:3;min-width:160px">${isAdmin()?`<div style="display:flex;gap:4px;align-items:center"><button type="button" aria-label="เลื่อนขึ้น" style="flex:0;padding:4px 9px" onclick="moveStock(${i},-1)">▲</button><button type="button" aria-label="เลื่อนลง" style="flex:0;padding:4px 9px" onclick="moveStock(${i},1)">▼</button><input value="${esc(s.n)}" aria-label="ชื่อรายการ" onchange="renameStock(${i},this.value)" style="flex:1;min-width:0"></div>`:`<b>${esc(s.n)}</b>`}${!s.svc&&s.q<=2?' <span class="low">ใกล้หมด</span>':''}</div>
   <div style="flex:1;min-width:80px">${isAdmin()?`<input type="number" value="${s.p||0}" onchange="setPrice(${i},this.value)" style="text-align:center" placeholder="ราคา">`:`<span>ราคา ${s.p||0}</span>`}</div>
   <div style="flex:1;min-width:80px">${isAdmin()?`<input type="number" value="${s.q}" onchange="setQty(${i},this.value)" style="text-align:center" placeholder="จำนวน">`:`<span>จำนวน ${s.q}</span>`}</div>
   ${isAdmin()?`<button class="d" style="flex:0" onclick="if(confirm('ลบสินค้า?')){delStock(${i})}">ลบ</button>`:''}</div>`).join('')}</div>`).join('');
- $('sl').innerHTML=html||'<p class="mut">เพิ่มสินค้าด้านบน หรือกด "โหลดรายการเริ่มต้น"</p>'}
+ $('sl').innerHTML=html||'<p class="mut">เพิ่มสินค้าด้านบน หรือกด "โหลดรายการเริ่มต้น"</p>';
+  if(isAdmin())$('sl').insertAdjacentHTML('afterbegin',`<div class="card">เตือนเมื่อจำนวนเหลือไม่เกิน <input type="number" min="0" value="${lowLimit()}" onchange="setLow(this.value)" style="width:80px;text-align:center"></div>`);
+  setTimeout(checkLow,0)}
 function printStock(w){if(!S.stock.length){alert('ยังไม่มีรายการสต๊ก');return}const g={};S.stock.filter(s=>!s.svc).forEach(s=>{const c=s.cat||(Object.entries(SV).find(([k,a])=>a.map(x=>Array.isArray(x)?x[0]:x).includes(s.n))?.[0]||'other');(g[c]=g[c]||[]).push(s)});
  $('pst').textContent=w==='A4'?'@page{size:A4;margin:12mm}':'@page{size:80mm auto;margin:2mm}';const b=$('bill');b.className='b'+w;b.style.fontSize=w==='A4'?'20px':'16px';
  b.innerHTML=`<div class="c"><h2>รายการสต๊ก ${new Date().toLocaleDateString('th-TH')}</h2></div>`+Object.entries(g).map(([c,a])=>`<div style="font-weight:700;font-size:1.15em;margin:14px 0 4px">${CATNAME[c]||c}</div>`+a.map(s=>`<div class="r" style="padding:4px 0;break-inside:avoid"><span style="min-width:0;overflow-wrap:anywhere">${esc(s.n)}</span><span style="white-space:nowrap;font-weight:700">${(+s.q||0).toLocaleString()}</span></div>`).join('')).join('');
