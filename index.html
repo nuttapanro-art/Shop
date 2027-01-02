@@ -172,7 +172,7 @@ function stockOf(n,c){const k=String(n).trim(),a=S.stock.filter(s=>String(s.n).t
 function cutStock(lines,c){const cut=[],short=[];lines.forEach(x=>{const s=stockOf(x.n,c);if(!s||s.svc)return;const t=Math.min(+s.q||0,x.q);if(t>0){s.q-=t;cut.push({n:s.n,cat:s.cat||'',q:t})}if(t<x.q)short.push(s.n+' (ขาด '+(x.q-t)+')')});return{cut,short}}
 function backStock(j){(j.cut||[]).forEach(c=>{const s=stockOf(c.n,c.cat);if(s)s.q=(+s.q||0)+c.q})}
 function saveJob(print){
-  if(!(isAdmin()||ROLE==='staff')){alert('ไม่มีสิทธิ์รับงาน');return}{const c0=$('cat').value;if(!(c0==='key'||c0==='remote')){if(!$('nm').value.trim()){alert('งานซ่อมต้องกรอกชื่อลูกค้า');return}if(!/\d/.test($('ph').value)){alert('งานซ่อมต้องกรอกเบอร์โทรลูกค้า');return}}}
+  if(!(isAdmin()||ROLE==='staff')){alert('ไม่มีสิทธิ์รับงาน');return}{const c0=$('cat').value;if(!(c0==='key'||c0==='remote')){if(!/\d/.test($('ph').value)){alert('งานซ่อมต้องกรอกเบอร์โทรลูกค้า');return}}}
  const lines=L.filter(x=>x.n.trim()).map(x=>{const q=Math.max(1,+x.q||1),u=+x.p||0;return {n:x.n,p:u*q,q,u}});
  if(!lines.length){alert('กรุณาเลือกหรือเพิ่มรายการบริการ');return}
  const cash=$('cashCheck').checked,transfer=$('transferCheck').checked,unpaid=$('unpaidCheck').checked,c=$('cat').value;
@@ -245,11 +245,14 @@ function finishJob(){if(!(isAdmin()||ROLE==='staff')){alert('ไม่มีส�
 
 const hp=j=>{const p=(j.phone||'').trim();return /\d/.test(p)?p:''};
 const anon=j=>{const p=hp(j),nm=(j.name||'').trim();return !p&&(!nm||/^(-+|ไม่ระบุ|ไม่ทราบ)$/.test(nm))};
+/* ลบชื่อและเบอร์ออกจากประวัติ โดยเก็บยอดขายและสต๊อกไว้ */
+function delCust(ids){if(!guard())return;if(!confirm('ลบชื่อและเบอร์ของลูกค้ารายนี้ออกจากประวัติ? กู้คืนไม่ได้ (ยอดขายยังอยู่)'))return;
+ S.jobs.forEach(j=>{if(!ids.includes(j.id))return;const old=jk(j);j.name='';j.phone='';j.wiped=1;if(jk(j)!==old)(S.del=S.del||[]).push(old)});save();rCust();rJobs()}
 function rCust(){const q=$('qc').value.trim().toLowerCase(),m={},n={},o=[];
  S.jobs.forEach(j=>{if(anon(j)){o.push({name:(j.name||'').trim()||'(ไม่ระบุชื่อ)',phone:'',j:[j]});return}const p=hp(j),t=p?m:n,k=p||j.name;(t[k]=t[k]||{name:j.name,phone:p,j:[]}).j.push(j)});
  const f=c=>!q||(c.name+c.phone).toLowerCase().includes(q);
  const a=Object.values(m).filter(f).sort((x,y)=>(y.j.length>1)-(x.j.length>1)),b=Object.values(n).filter(f),z=o.filter(f);
- const card=(c,vip)=>`<details class="card${vip?' vip':''}"><summary>${vip?'<span class="vipb"><i>★</i>ลูกค้าประจำ</span>':''}<b>${esc(c.name)}</b> <span class="mut">${esc(c.phone)}</span><br><span class="mut">มาใช้บริการ ${c.j.length} ครั้ง · รวม ${c.j.reduce((s,j)=>s+jt(j),0).toLocaleString()} บาท</span></summary>
+ const card=(c,vip)=>`<details class="card${vip?' vip':''}"><summary>${vip?'<span class="vipb"><i>★</i>ลูกค้าประจำ</span>':''}<b>${esc(c.name)}</b> <span class="mut">${esc(c.phone)}</span><br><span class="mut">มาใช้บริการ ${c.j.length} ครั้ง · รวม ${c.j.reduce((s,j)=>s+jt(j),0).toLocaleString()} บาท</span></summary>${isAdmin()&&(c.phone||c.j.some(j=>j.name))?`<div class="act"><button type="button" class="d" onclick="delCust([${c.j.map(j=>+j.id)}])">ลบประวัติลูกค้า</button></div>`:''}
   ${c.j.map(j=>`<div class="mut" style="margin-top:6px">${no(j)} · ${j.at.split(' ')[0]} · ${label(j)} · ${esc(j.lines.map(lnm).join(', '))} · ${jt(j).toLocaleString()} บาท</div>`).join('')}</details>`;
  const hd=(t,k)=>`<h3 style="margin:14px 0 6px">${t} (${k})</h3>`;
  $('cl').innerHTML=(a.length?hd('ลูกค้ามีเบอร์โทร',a.length)+a.map(c=>card(c,c.j.length>1)).join(''):'')+(b.length?hd('ลูกค้าไม่ได้ใส่เบอร์',b.length)+'<div class="mut" style="margin-bottom:6px">ไม่นับเป็นลูกค้าประจำ เพราะไม่มีเบอร์ยืนยันตัวตน</div>'+b.map(c=>card(c,false)).join(''):'')+(z.length?hd('ลูกค้าไม่ระบุชื่อและเบอร์',z.length)+'<div class="mut" style="margin-bottom:6px">ไม่นับเป็นลูกค้าประจำ และไม่รวมงานเข้าด้วยกัน</div>'+z.map(c=>card(c,false)).join(''):'')||'<p class="mut">ประวัติลูกค้าจะแสดงที่นี่หลังบันทึกงานแรก</p>'}
@@ -493,9 +496,9 @@ function onRemote(snap){
  if(!d){if(firstSnap){firstSnap=false;firebaseReady=true;sy('☁ เชื่อมต่อ Firebase แล้ว ซิงค์ real-time');if(dirty||S.jobs.length||S.stock.length)sync()}return}
  const L=S,mg=mergeJobs(L,d,dirty),ms=mergeStock(L,d,dirty),A=dirty?d:L,B=dirty?L:d;
  const rk=new Set(arr(d.jobs).map(jk)),rd=new Set(arr(d.del));
- const extra=mg.list.some(j=>!rk.has(jk(j)))||mg.del.some(k=>!rd.has(k))||JSON.stringify(ms.list.map(sbody).sort())!==JSON.stringify(arr(d.stock).map(sbody).sort())||ms.del.length>arr(d.sdel).length;
+ const extra=arr(d.jobs).some(j=>!j.wiped&&arr(L.jobs).some(x=>x.wiped&&jk(x)===jk(j)))||mg.list.some(j=>!rk.has(jk(j)))||mg.del.some(k=>!rd.has(k))||JSON.stringify(ms.list.map(sbody).sort())!==JSON.stringify(arr(d.stock).map(sbody).sort())||ms.del.length>arr(d.sdel).length;
  S=Object.assign({jobs:[],stock:[],seq:1,paper:'80',scale:120},A,B);
- S.hd=Object.assign({},A.hd,B.hd);S.jobs=mg.list;S.del=mg.del;S.stock=ms.list;S.sdel=ms.del;S.seq=Math.max(+L.seq||1,+d.seq||1);
+ S.hd=Object.assign({},A.hd,B.hd);const wk=new Set(arr(L.jobs).concat(arr(d.jobs)).filter(j=>j.wiped).map(jk));mg.list.forEach(j=>{if(wk.has(jk(j))){j.name='';j.phone='';j.wiped=1}});S.jobs=mg.list;S.del=mg.del;S.stock=ms.list;S.sdel=ms.del;S.seq=Math.max(+L.seq||1,+d.seq||1);
  cache();render();
  if(firstSnap){firstSnap=false;firebaseReady=true;sy('☁ เชื่อมต่อ Firebase แล้ว ซิงค์ real-time');if(dirty||extra)sync()}
  else{sy('☁ ซิงค์ข้อมูลแล้ว (real-time)');if(extra)sync()}}
